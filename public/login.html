@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masuk · ARUSIA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=9">
+</head>
+<body class="login" data-bub="login">
+<form class="card login-card" id="f">
+  <div class="logo">ARUSIA</div>
+  <h1>Masuk ke ruang kerja</h1>
+  <p>Khusus Petugas Drainase dan Admin.</p>
+  <div class="tabs">
+    <button type="button" class="tab on" data-r="petugas">Petugas Drainase</button>
+    <button type="button" class="tab" data-r="admin">Admin</button>
+  </div>
+  <label>Email<input type="email" id="email" placeholder="nama@arusia.id"></label>
+  <label>Kata sandi<input type="password" placeholder="••••••••"></label>
+  <button class="btn solid" style="width:100%">Masuk</button>
+  <a class="back" href="index.html">← Kembali ke beranda</a>
+</form>
+<p class="demo">Mode demo: belum ada database akun, jadi kolom boleh dikosongkan.</p>
+<script src="bubbles.js?v=7"></script>
+<script>
+let role = 'petugas';
+document.querySelectorAll('.tab').forEach(function (t) {
+  t.onclick = function () {
+    role = t.dataset.r;
+    document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === t); });
+  };
+});
+document.getElementById('f').onsubmit = function (e) {
+  e.preventDefault();
+  var sess = JSON.stringify({ role: role, email: document.getElementById('email').value });
+  try { sessionStorage.setItem('arusia_session', sess); } catch (err) {}
+  try { window.name = 'arusia:' + sess; } catch (err) {}
+  location.href = role + '.html?masuk=' + role;
+};
+</script>
+</body>
+</html>

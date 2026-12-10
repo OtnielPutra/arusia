@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARUSIA · Pantau Air, Cegah Banjir</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="footer.css?v=4">
+</head>
+<body>
+<div class="bubbles" aria-hidden="true"></div>
+
+<!-- Header tetap di atas (fixed) + pembatas bawah; menu hamburger untuk mobile -->
+<nav class="topbar" id="topbar" aria-label="Navigasi utama">
+  <a class="logo" href="#">ARUSIA</a>
+  <div class="menu">
+    <a href="#cari">Cari Daerah</a>
+    <a href="#peringatan">Peringatan Dini</a>
+    <a href="#cuaca">Cuaca</a>
+    <a href="#potensi">Potensi Banjir</a>
+    <a href="#drainase">Drainase</a>
+  </div>
+  <button class="btn nav-login" data-login>Log In</button>
+  <button class="burger" id="burger" aria-label="Buka menu" aria-expanded="false" aria-controls="mmenu"><span></span><span></span><span></span></button>
+  <div class="mmenu" id="mmenu">
+    <a href="#cari">Cari Daerah</a>
+    <a href="#peringatan">Peringatan Dini</a>
+    <a href="#cuaca">Cuaca</a>
+    <a href="#potensi">Potensi Banjir</a>
+    <a href="#drainase">Drainase</a>
+    <button class="btn solid-w" data-login>Log In</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <svg class="d w-back" viewBox="0 0 1437 532" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gw" x1="720" y1="1" x2="720" y2="531" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".45"/><stop offset=".25" stop-color="#7EC4E8" stop-opacity=".2"/><stop offset="1" stop-color="#1E6BB8" stop-opacity="0"/></linearGradient></defs><path d="M-180 39C-94 39-86 19 0 19C103.68 19 112.32 1 216 1C340.416 1 350.784 40 475.2 40C606.528 40 617.472 6 748.8 6C873.216 6 883.584 42 1008 42C1118.59 42 1127.81 3 1238.4 3C1335.17 3 1343.23 23 1440 23C1526 23 1534 4 1620 4V531H-180V39Z" fill="url(#gw)" stroke="#ADC1F0"/></svg>
+  <svg class="d w-wave" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true"><path d="M0 12C60-4 120-4 180 12C240 28 300 28 360 12C420-4 480-4 540 12C600 28 660 28 720 12C780-4 840-4 900 12C960 28 1020 28 1080 12C1140-4 1200-4 1260 12C1320 28 1380 28 1440 12C1500-4 1560-4 1620 12V128H0V12Z" fill="#fff" fill-opacity=".22" stroke="#99D7E0"/><path d="M-240 27C-160 15-80 15 0 27C80 39 160 39 240 27C320 15 400 15 480 27C560 39 640 39 720 27C800 15 880 15 960 27C1040 39 1120 39 1200 27C1280 15 1360 15 1440 27C1520 39 1600 39 1680 27V149H-240V27Z" fill="#7EC4E8" fill-opacity=".28" stroke="#99D7E0"/><path d="M-90 51C-30 41.67 30 41.67 90 51C150 60.33 210 60.33 270 51C330 41.67 390 41.67 450 51C510 60.33 570 60.33 630 51C690 41.67 750 41.67 810 51C870 60.33 930 60.33 990 51C1050 41.67 1110 41.67 1170 51C1230 60.33 1290 60.33 1350 51C1410 41.67 1470 41.67 1530 51V177H-90V51Z" fill="#1E6BB8" fill-opacity=".22" stroke="#99D7E0"/></svg>
+
+  <h1 class="brand" aria-label="ARUSIA"><svg viewBox="0 0 920 211" fill="none" aria-hidden="true"><path d="M122.75 175.25L67.5 171.5C60.6667 183.167 54.75 192.917 49.75 200.75C32.5833 199.75 16 198.833 0 198C37.8333 134.5 67.0833 84.6667 87.75 48.5C108.583 50 130.5 51.8333 153.5 54L195.5 210.5L129.5 205.75C128 199.083 125.75 188.917 122.75 175.25ZM117.25 141.25C115.25 131.083 112 115.917 107.5 95.75C102.167 105.25 94.25 119.583 83.75 138.75L117.25 141.25ZM306.131 169C303.631 145.667 301.048 124.167 298.381 104.5C292.714 104.833 287.048 105.25 281.381 105.75C273.048 134.917 266.381 157.417 261.381 173.25C242.381 175.25 223.048 177.5 203.381 180C223.214 119.833 240.381 60.3333 254.881 1.5C280.048 0.500006 302.714 0 322.881 0C337.214 0 346.881 0.250008 351.881 0.750011C363.048 2.25001 371.964 5.58334 378.631 10.75C387.798 17.75 392.381 27.5833 392.381 40.25C392.381 63.9167 379.548 81.3333 353.881 92.5C356.881 108.667 361.381 132.833 367.381 165C347.381 166 326.964 167.333 306.131 169ZM339.631 47C339.631 39 334.298 35 323.631 35C319.964 35 311.798 35.25 299.131 35.75C297.464 42.9167 294.798 53.75 291.131 68.25C295.798 68.0833 302.298 67.8333 310.631 67.5C329.964 66.5 339.631 59.6667 339.631 47ZM488.74 159.25C488.74 160.25 488.74 161.75 488.74 163.75C488.907 165.75 488.99 167.167 488.99 168C488.99 190.333 480.49 201.5 463.49 201.5C460.324 201.5 456.574 201.083 452.24 200.25C440.074 197.417 430.157 191.833 422.49 183.5C413.49 174 408.74 159.75 408.24 140.75C407.24 110.917 405.74 81.5833 403.74 52.75L434.74 61.75C436.74 87.5833 438.49 114.917 439.99 143.75C440.157 147.417 440.99 152.583 442.49 159.25C445.49 165.417 450.324 168.5 456.99 168.5C463.157 168.5 466.24 164.417 466.24 156.25C466.24 155.417 466.157 154.25 465.99 152.75C465.99 151.083 465.99 149.833 465.99 149C465.99 148.167 465.99 146.917 465.99 145.25C466.157 143.417 466.24 142.083 466.24 141.25C466.24 136.917 465.574 130.583 464.24 122.25C462.907 113.75 462.24 107.417 462.24 103.25C462.24 90.9167 466.824 76.8333 475.99 61C492.49 58.8333 508.574 56.75 524.24 54.75C523.24 57.75 516.907 73.9167 505.24 103.25C497.407 122.75 492.24 139.167 489.74 152.5C489.074 156.5 488.74 158.75 488.74 159.25ZM566.346 107.5C567.846 121 576.929 127.75 593.596 127.75C605.096 127.75 610.846 124.333 610.846 117.5C610.846 112.167 605.262 108.083 594.096 105.25C576.596 100.583 564.262 96.1667 557.096 92C544.429 84.3333 538.096 73.6667 538.096 60C538.096 44.5 543.262 31.75 553.596 21.75C564.096 11.5833 577.262 6.50001 593.096 6.50001C608.262 6.50001 621.346 10.1667 632.346 17.5C644.346 25.1667 652.262 36 656.096 50C642.596 52.5 631.096 54.75 621.596 56.75C618.429 45.0833 610.429 39.25 597.596 39.25C589.262 39.25 585.096 42.4167 585.096 48.75C585.096 53.0833 590.096 56.8333 600.096 60C618.929 65.6667 631.762 71 638.596 76C650.262 84.3333 656.096 96.3333 656.096 112C656.096 130.333 648.096 144.25 632.096 153.75C618.929 161.417 602.429 165.25 582.596 165.25C564.596 165.25 550.012 161.583 538.846 154.25C526.012 145.583 519.346 132.75 518.846 115.75C529.346 113.75 545.179 111 566.346 107.5ZM718.127 180.5C699.96 179.5 682.127 178.833 664.627 178.5C676.46 113.167 687.294 59.0833 697.127 16.25C713.294 15.5833 729.71 15.1667 746.377 15C738.71 53.6667 729.294 108.833 718.127 180.5ZM846.383 175.25L791.133 171.5C784.299 183.167 778.383 192.917 773.383 200.75C756.216 199.75 739.633 198.833 723.633 198C761.466 134.5 790.716 84.6667 811.383 48.5C832.216 50 854.133 51.8333 877.133 54L919.133 210.5L853.133 205.75C851.633 199.083 849.383 188.917 846.383 175.25ZM840.883 141.25C838.883 131.083 835.633 115.917 831.133 95.75C825.799 105.25 817.883 119.583 807.383 138.75L840.883 141.25Z" fill="url(#tg)" fill-opacity="0.88"/><defs><linearGradient id="tg" x1="-1.49317" y1="113.5" x2="1117.01" y2="191" gradientUnits="userSpaceOnUse"><stop stop-color="#0B2545"/><stop offset="0.289792" stop-color="#134077"/><stop offset="0.725962" stop-color="#174E91"/><stop offset="0.894231" stop-color="#D7E9FF" stop-opacity="0.7"/></linearGradient></defs></svg></h1>
+  <svg class="d w-front" viewBox="0 0 1440 496" preserveAspectRatio="none" aria-hidden="true"><path d="M-180 13C-120 29-60 29 0 13C60-3 120-3 180 13C240 29 300 29 360 13C420-3 480-3 540 13C600 29 660 29 720 13C780-3 840-3 900 13C960 29 1020 29 1080 13C1140-3 1200-3 1260 13C1320 29 1380 29 1440 13C1500-3 1560-3 1620 13V531H-180V13Z" fill="url(#gw)" stroke="#ADC1F0"/></svg>
+  <p class="tagline">PANTAU AIR · CEGAH BANJIR · JAGA SALURAN KOTA</p>
+  <a class="btn" href="#peringatan">Lihat Peringatan Dini</a>
+
+  <div class="status">
+    <span class="badge red"><i></i>PERINGATAN DINI AKTIF</span>
+    <span class="badge amber"><i></i>DRAINASE 2 PERLU CEK</span>
+    <span class="badge green"><i></i>SENSOR ONLINE</span>
+  </div>
+</header>
+
+<main>
+  <section id="cari">
+    <h2>Cari Daerah</h2>
+    <p class="sub">Cari kecamatan atau kelurahan, lalu lihat minimap lokasi, informasi banjir, dan kondisi drainasenya.</p>
+    <div class="search"><input id="q" type="search" placeholder="Cari kecamatan atau kelurahan, mis. Lempake, Selili, Palaran…" autocomplete="off"><span class="mono" id="qcount"></span></div>
+    <div class="results" id="results"></div>
+  </section>
+  <section id="peringatan">
+    <h2>Peringatan Dini Banjir</h2>
+    <p class="sub">Pembaruan langsung dari tim pemantau. Cek level dan area terdampak di sekitarmu.</p>
+    <article class="card alert">
+      <div class="row">
+        <span class="badge red"><i></i>SIAGA 2</span>
+        <span class="mono muted">Terbit 07 Des 2026 · 14.30 WITA</span>
+      </div>
+      <h3>Muka air sungai naik cepat, warga diminta bersiap</h3>
+      <p>Area terdampak: Kelurahan Tepian Utara, Kelurahan Pasar Lama, dan sekitar bantaran kanal Zona A. Hindari melintasi jalan tergenang dan siapkan dokumen penting di tempat tinggi.</p>
+      <div class="tma-box"><div class="big mono">187 cm</div><div class="muted small">Tinggi muka air (naik 12 cm/jam)</div></div>
+    </article>
+  </section>
+
+  <section id="cuaca">
+    <h2>Informasi Cuaca Terkini</h2>
+    <p class="sub">Suhu, curah hujan, dan prakiraan beberapa jam ke depan.</p>
+    <div class="grid4">
+      <div class="card metric"><b class="mono" id="wTemp">28</b><u>°C</u><span>Suhu saat ini</span></div>
+      <div class="card metric"><b class="mono" id="wRain">42</b><u>mm</u><span>Curah hujan 24 jam</span></div>
+      <div class="card metric"><b class="mono" id="wHum">91</b><u>%</u><span>Kelembapan</span></div>
+      <div class="card metric"><b class="mono cond" id="wCond">Hujan Lebat</b><span id="wUpd">Kondisi · update 14.30</span></div>
+    </div>
+    <div class="card">
+      <h4>Prakiraan 6 jam ke depan</h4>
+      <div class="hours" id="wHours">
+        <div><span class="mono">15.00</span><b>27°</b><small>Hujan 80%</small></div>
+        <div><span class="mono">16.00</span><b>27°</b><small>Hujan 85%</small></div>
+        <div><span class="mono">17.00</span><b>26°</b><small>Hujan 90%</small></div>
+        <div><span class="mono">18.00</span><b>26°</b><small>Hujan 70%</small></div>
+        <div><span class="mono">19.00</span><b>26°</b><small>Hujan 55%</small></div>
+        <div><span class="mono">20.00</span><b>25°</b><small>Hujan 40%</small></div>
+      </div>
+    </div>
+    <p class="small muted" id="wSrc" hidden></p>
+  </section>
+
+  <section id="potensi">
+    <h2>Potensi Banjir &amp; Zona Rawan</h2>
+    <p class="sub">Heatmap potensi genangan dan daftar titik yang perlu diwaspadai.</p>
+    <div class="split">
+      <div class="card">
+        <h4>Heatmap Zona Rawan</h4>
+        <div class="map">
+          <span class="hot red" style="left:12%;top:107px;width:110px;height:110px"></span>
+          <span class="hot amber" style="left:38.5%;top:167px;width:90px;height:90px"></span>
+          <span class="hot red" style="left:60%;top:87px;width:80px;height:80px"></span>
+          <span class="hot green" style="left:67.5%;top:237px;width:70px;height:70px"></span>
+          </div>
+      </div>
+      <div class="card list">
+        <h4>Titik Pantauan</h4>
+        <div class="item"><div><b>Kanal Zona A</b><small class="mono">TMA 187 cm</small></div><span class="badge red"><i></i>TINGGI</span></div>
+        <div class="item"><div><b>Underpass Pasar Lama</b><small class="mono">TMA 64 cm</small></div><span class="badge amber"><i></i>SEDANG</span></div>
+        <div class="item"><div><b>Perumahan Hilir</b><small class="mono">TMA 58 cm</small></div><span class="badge amber"><i></i>SEDANG</span></div>
+        <div class="item"><div><b>Jalan Poros Utara</b><small class="mono">TMA 21 cm</small></div><span class="badge green"><i></i>RENDAH</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="drainase">
+    <h2>Kondisi Drainase</h2>
+    <p class="sub">Status saluran dari pemeriksaan petugas lapangan. Lancar, perlu cek, atau tersumbat.</p>
+    <div class="grid3">
+      <article class="card">
+        <div class="row between"><h4>Saluran Jl. Mawar</h4><span class="badge green"><i></i>LANCAR</span></div>
+        <div class="tma mono">TMA 42 cm</div>
+        <div class="meter"><span class="green" data-cm="42"></span></div>
+        <div class="scale mono"><span>0 cm</span><span>100</span><span>200 cm</span></div>
+        <p>Aliran normal. Pemeriksaan terakhir 07 Des 2026, 09.10 WITA.</p>
+      </article>
+      <article class="card">
+        <div class="row between"><h4>Gorong-gorong Pasar</h4><span class="badge amber"><i></i>SEDIMEN</span></div>
+        <div class="tma mono">TMA 96 cm</div>
+        <div class="meter"><span class="amber" data-cm="96"></span></div>
+        <div class="scale mono"><span>0 cm</span><span>100</span><span>200 cm</span></div>
+        <p>Sedimen ±30% penampang. Dijadwalkan pengerukan besok.</p>
+      </article>
+      <article class="card">
+        <div class="row between"><h4>Kanal Zona A</h4><span class="badge red"><i></i>TERSUMBAT</span></div>
+        <div class="tma mono">TMA 187 cm</div>
+        <div class="meter"><span class="red" data-cm="187"></span></div>
+        <div class="scale mono"><span>0 cm</span><span>100</span><span>200 cm</span></div>
+        <p>Tersumbat sampah di titik tikungan. Petugas menuju lokasi.</p>
+      </article>
+    </div>
+    <article class="card photos">
+      <h4>Dokumentasi Pembersihan · Saluran Jl. Mawar Seg. 3</h4>
+      <div class="ba">
+        <figure><div class="photo before"></div><figcaption><span class="badge red"><i></i>SEBELUM</span>Endapan lumpur &amp; sampah plastik</figcaption></figure>
+        <figure><div class="photo after"></div><figcaption><span class="badge green"><i></i>SESUDAH</span>Aliran kembali lancar</figcaption></figure>
+      </div>
+    </article>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <svg class="foot-brand" viewBox="0 0 920 211" fill="none" role="img" aria-label="ARUSIA"><defs><linearGradient id="fg" x1="0" y1="0" x2="920" y2="211" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".5" stop-color="#D7E9FF"/><stop offset="1" stop-color="#8FCDF0"/></linearGradient></defs><path d="M122.75 175.25L67.5 171.5C60.6667 183.167 54.75 192.917 49.75 200.75C32.5833 199.75 16 198.833 0 198C37.8333 134.5 67.0833 84.6667 87.75 48.5C108.583 50 130.5 51.8333 153.5 54L195.5 210.5L129.5 205.75C128 199.083 125.75 188.917 122.75 175.25ZM117.25 141.25C115.25 131.083 112 115.917 107.5 95.75C102.167 105.25 94.25 119.583 83.75 138.75L117.25 141.25ZM306.131 169C303.631 145.667 301.048 124.167 298.381 104.5C292.714 104.833 287.048 105.25 281.381 105.75C273.048 134.917 266.381 157.417 261.381 173.25C242.381 175.25 223.048 177.5 203.381 180C223.214 119.833 240.381 60.3333 254.881 1.5C280.048 0.500006 302.714 0 322.881 0C337.214 0 346.881 0.250008 351.881 0.750011C363.048 2.25001 371.964 5.58334 378.631 10.75C387.798 17.75 392.381 27.5833 392.381 40.25C392.381 63.9167 379.548 81.3333 353.881 92.5C356.881 108.667 361.381 132.833 367.381 165C347.381 166 326.964 167.333 306.131 169ZM339.631 47C339.631 39 334.298 35 323.631 35C319.964 35 311.798 35.25 299.131 35.75C297.464 42.9167 294.798 53.75 291.131 68.25C295.798 68.0833 302.298 67.8333 310.631 67.5C329.964 66.5 339.631 59.6667 339.631 47ZM488.74 159.25C488.74 160.25 488.74 161.75 488.74 163.75C488.907 165.75 488.99 167.167 488.99 168C488.99 190.333 480.49 201.5 463.49 201.5C460.324 201.5 456.574 201.083 452.24 200.25C440.074 197.417 430.157 191.833 422.49 183.5C413.49 174 408.74 159.75 408.24 140.75C407.24 110.917 405.74 81.5833 403.74 52.75L434.74 61.75C436.74 87.5833 438.49 114.917 439.99 143.75C440.157 147.417 440.99 152.583 442.49 159.25C445.49 165.417 450.324 168.5 456.99 168.5C463.157 168.5 466.24 164.417 466.24 156.25C466.24 155.417 466.157 154.25 465.99 152.75C465.99 151.083 465.99 149.833 465.99 149C465.99 148.167 465.99 146.917 465.99 145.25C466.157 143.417 466.24 142.083 466.24 141.25C466.24 136.917 465.574 130.583 464.24 122.25C462.907 113.75 462.24 107.417 462.24 103.25C462.24 90.9167 466.824 76.8333 475.99 61C492.49 58.8333 508.574 56.75 524.24 54.75C523.24 57.75 516.907 73.9167 505.24 103.25C497.407 122.75 492.24 139.167 489.74 152.5C489.074 156.5 488.74 158.75 488.74 159.25ZM566.346 107.5C567.846 121 576.929 127.75 593.596 127.75C605.096 127.75 610.846 124.333 610.846 117.5C610.846 112.167 605.262 108.083 594.096 105.25C576.596 100.583 564.262 96.1667 557.096 92C544.429 84.3333 538.096 73.6667 538.096 60C538.096 44.5 543.262 31.75 553.596 21.75C564.096 11.5833 577.262 6.50001 593.096 6.50001C608.262 6.50001 621.346 10.1667 632.346 17.5C644.346 25.1667 652.262 36 656.096 50C642.596 52.5 631.096 54.75 621.596 56.75C618.429 45.0833 610.429 39.25 597.596 39.25C589.262 39.25 585.096 42.4167 585.096 48.75C585.096 53.0833 590.096 56.8333 600.096 60C618.929 65.6667 631.762 71 638.596 76C650.262 84.3333 656.096 96.3333 656.096 112C656.096 130.333 648.096 144.25 632.096 153.75C618.929 161.417 602.429 165.25 582.596 165.25C564.596 165.25 550.012 161.583 538.846 154.25C526.012 145.583 519.346 132.75 518.846 115.75C529.346 113.75 545.179 111 566.346 107.5ZM718.127 180.5C699.96 179.5 682.127 178.833 664.627 178.5C676.46 113.167 687.294 59.0833 697.127 16.25C713.294 15.5833 729.71 15.1667 746.377 15C738.71 53.6667 729.294 108.833 718.127 180.5ZM846.383 175.25L791.133 171.5C784.299 183.167 778.383 192.917 773.383 200.75C756.216 199.75 739.633 198.833 723.633 198C761.466 134.5 790.716 84.6667 811.383 48.5C832.216 50 854.133 51.8333 877.133 54L919.133 210.5L853.133 205.75C851.633 199.083 849.383 188.917 846.383 175.25ZM840.883 141.25C838.883 131.083 835.633 115.917 831.133 95.75C825.799 105.25 817.883 119.583 807.383 138.75L840.883 141.25Z" fill="url(#fg)"/></svg>
+    <p class="foot-tag">PANTAU AIR · CEGAH BANJIR · JAGA SALURAN KOTA</p>
+    <p class="foot-copy">© 2026 ARUSIA. Sistem pemantau banjir &amp; drainase kota.</p>
+  </div>
+</footer>
+
+
+<script src="daerah-data.js?v=19"></script>
+<script src="script.js?v=24"></script>
+</body>
+</html>
