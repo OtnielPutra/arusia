@@ -11,4 +11,13 @@ return [
         // Lama data disimpan di cache (detik) supaya hemat panggilan ke Open-Meteo
         'ttl' => (int) env('ARUSIA_CUACA_TTL', 600),
     ],
+
+    'osm' => [
+        'nominatim' => 'https://nominatim.openstreetmap.org/search',
+        // Isi ARUSIA_KONTAK dengan email Anda (diminta kebijakan Nominatim)
+        'kontak' => env('ARUSIA_KONTAK', 'isi-email-anda@example.com'),
+        // Perkiraan kotak Samarinda: [barat, utara, timur, selatan]
+        'viewbox' => [117.03, -0.30, 117.32, -0.72],
+        'ttl' => 60 * 60 * 24 * 30,
+    ],
 ];
