@@ -1,5 +1,8 @@
 <?php
 
+// Jangan cetak peringatan PHP ke respons (PHP 8.4 lebih cerewet)
+ini_set('display_errors', '0');
+
 // Entry point khusus Vercel. Filesystem Vercel read-only, kecuali /tmp.
 $tmp = '/tmp/storage';
 foreach (['framework/cache/data', 'framework/views', 'framework/sessions', 'logs'] as $dir) {
