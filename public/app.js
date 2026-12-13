@@ -49,8 +49,8 @@
     return fetch('/csrf-token', { credentials: 'same-origin' }).then((r) => r.json()).then((t) =>
       fetch(url, {
         method, credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': t.token },
-        body: body ? JSON.stringify(body) : undefined
+        headers: Object.assign({ 'Accept': 'application/json', 'X-CSRF-TOKEN': t.token }, body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+        body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined
       })
     ).then((r) => r.json().catch(() => ({})).then((d) => {
       if (r.status === 401 || r.status === 419) { location.replace('/login.html'); }
@@ -62,7 +62,7 @@
   let titikData = [];
   let tugasSaya = null, pesanTugas = 'Memuat tugas…';
   function muat(key) {
-    return api('GET', CRUD[key].remote).then((r) => { if (r.ok) { data[key] = r.d; render(); } });
+    return api('GET', CRUD[key].remote).then((r) => { if (r.ok) { data[key] = r.d; render(); if (key === 'hasil') muatPetugas(); } });
   }
   function muatLokasi() {
     return api('GET', '/api/lokasi')
@@ -83,20 +83,18 @@
   // ===== Konfigurasi tabel CRUD: kolom [judul, field, tipe(b=badge,m=mono), format] =====
   const CRUD = {
     hasil: {
-      title: 'Riwayat Pemeriksaan', w: [150,240,160,110,90,250], add: '+ Tambah Hasil Pemeriksaan', photo: true,
+      title: 'Riwayat Pemeriksaan', w: [150,240,160,110,90,250], add: '+ Tambah Hasil Pemeriksaan', photo: true, remote: '/api/hasil',
+      kirim: (v, item) => {
+        const t = titikData.find((x) => x.label === v.titik);
+        return Object.assign({}, v, { id_drainase: t ? t.id : item && item.id_drainase });
+      },
       addT: 'Tambah Hasil Pemeriksaan', addS: 'Catat kondisi saluran sesuai temuan di lapangan.',
       editT: 'Ubah Hasil Pemeriksaan', editS: 'Perbarui data pemeriksaan yang sudah tersimpan.',
       cols: [['TANGGAL', 'tanggal', 'm'], ['TITIK', 'titik'], ['KONDISI', 'kondisi', 'b'], ['TMA', 'tma', 'm', cm], ['FOTO', 'foto', 'm']],
-      fields: [['titik', 'Titik drainase', 'select', TITIK], ['kondisi', 'Kondisi saluran', 'select', KOND],
+      fields: [['titik', 'Titik drainase', 'combo', ''], ['kondisi', 'Kondisi saluran', 'select', KOND],
         ['tma', 'Tinggi muka air (cm)', 'number', 'Contoh: 120'], ['sedimen', 'Tebal sedimen (cm)', 'number', 'Contoh: 15'],
         ['catatan', 'Catatan', 'textarea', 'Tulis catatan kondisi saluran…']],
-      defaults: () => ({ tanggal: today(), foto: 0 }),
-      seed: [
-        { tanggal: '07 Des 2026', titik: 'Kanal Zona A', kondisi: 'Tersumbat', tma: 187, sedimen: 35, foto: 2, catatan: 'Sampah plastik menumpuk di tikungan, perlu alat berat.' },
-        { tanggal: '07 Des 2026', titik: 'Saluran Jl. Mawar', kondisi: 'Lancar', tma: 42, sedimen: 5, foto: 3, catatan: '' },
-        { tanggal: '06 Des 2026', titik: 'Gorong-gorong Pasar', kondisi: 'Sedimen', tma: 96, sedimen: 30, foto: 1, catatan: '' },
-        { tanggal: '05 Des 2026', titik: 'Underpass Pasar Lama', kondisi: 'Sedimen', tma: 64, sedimen: 20, foto: 2, catatan: '' },
-        { tanggal: '05 Des 2026', titik: 'Saluran Jl. Melati', kondisi: 'Lancar', tma: 38, sedimen: 4, foto: 1, catatan: '' }]
+      seed: []
     },
     peringatan: {
       title: 'Daftar Peringatan Dini', w: [250,110,210,110,160,110,150], add: '+ Tambah Peringatan', remote: '/api/peringatan',
@@ -214,6 +212,12 @@
       const d = DASH[current.dash];
       let milik = '';
       if (current.dash === 'petugas') {
+        const jumlah = (re) => titikData.filter((x) => re.test(x.kondisi)).length;
+        d.metrics = [d.metrics[0], [jumlah(/lancar|baik/i), 'Saluran lancar'], [jumlah(/sedimen/i), 'Perlu cek (sedimen)'], [jumlah(/sumbat/i), 'Tersumbat']];
+        d.rows = titikData.map((x) => {
+          const t = (tugasSaya || []).find((y) => y.id_drainase === x.id && y.status !== 'Selesai');
+          return { titik: x.label, status: x.kondisi, tma: x.tma, tugas: t ? t.tugas + ' · ' + t.tenggat : '-' };
+        });
         d.metrics[0] = [tugasSaya ? tugasSaya.filter((t) => t.status !== 'Selesai').length : '–', 'Tugas belum selesai'];
         milik = '<div class="card"><div class="ttl"><h2>Tugas Saya</h2></div>' + (tugasSaya
           ? table(CRUD.tugas.cols.filter((x) => x[1] !== 'petugas'), tugasSaya, null, [250,190,120,120])
@@ -240,6 +244,11 @@
       .then((r) => { if (r.ok) tugasSaya = r.d; else pesanTugas = r.msg; })
       .catch(() => { pesanTugas = 'Tugas gagal dimuat.'; })
       .then(render);
+  }
+
+  function muatPetugas() {
+    muatTugasSaya();
+    return api('GET', '/api/hasil/titik').then((r) => { if (r.ok) { titikData = r.d; render(); } }).catch(() => {});
   }
 
   // ===== Modal =====
@@ -413,7 +422,14 @@
 
   // Form tugas: ambil ulang daftar akun dulu, supaya akun yang baru ditambahkan langsung muncul.
   let memuatForm = false;
-  function bukaForm(key, item) {
+  function bukaForm(key, item, preset) {
+    if (key === 'hasil') {
+      return api('GET', '/api/hasil/titik').then((r) => {
+        if (!r.ok) return alertBox(r.msg);
+        titikData = r.d;
+        openForm(key, item, preset);
+      }).catch(() => alertBox('Data form gagal dimuat.'));
+    }
     if (key !== 'tugas') return openForm(key, item);
     if (memuatForm) return;
     memuatForm = true;
@@ -430,19 +446,25 @@
   }
 
   function openPhoto(item) {
-    const m = modal('<h3>Tambah Dokumentasi</h3><p class="sub">Lampirkan foto lapangan sebagai bukti pemeriksaan.</p><form>' +
-      '<label>Foto dokumentasi<span class="drop"><input type="file" accept="image/*" hidden><span>Tarik foto ke sini atau klik untuk memilih</span></span></label>' +
-      '<label>Jenis foto<select><option>Sebelum pembersihan</option><option>Sesudah pembersihan</option><option>Kondisi saluran</option></select></label>' +
-      '<label>Keterangan bukti<textarea rows="3" placeholder="Tulis keterangan foto…"></textarea></label>' +
+    const m = modal('<h3>Tambah Dokumentasi</h3><p class="sub">Lampirkan foto lapangan (JPG, PNG, WEBP, maks. 2 MB).</p><div class="galeri" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div><form>' +
+      '<label>Foto dokumentasi<span class="drop"><input type="file" name="foto" accept="image/jpeg,image/png,image/webp" hidden><span>Klik untuk memilih foto</span></span></label>' +
+      '<label>Jenis foto<select name="jenis"><option>Sebelum pembersihan</option><option>Sesudah pembersihan</option><option>Kondisi saluran</option></select></label>' +
+      '<label>Keterangan bukti<textarea name="keterangan" rows="3" placeholder="Tulis keterangan foto…"></textarea></label>' +
+      '<p class="ferr" style="color:#fca5a5;font-weight:600"></p>' +
       '<div class="foot"><button type="button" class="btn" data-a="x">Batal</button><button class="btn solid">Unggah</button></div></form>');
-    const file = m.querySelector('input[type=file]'), hint = m.querySelector('.drop span');
+    const file = m.querySelector('input[type=file]'), hint = m.querySelector('.drop span'), er = m.querySelector('.ferr'), url = '/api/hasil/' + item.id + '/foto';
+    api('GET', url).then((r) => {
+      if (r.ok) m.querySelector('.galeri').innerHTML = r.d.map((f) => '<a href="/' + esc(f.file_foto) + '" target="_blank"><img src="/' + esc(f.file_foto) + '" alt="' + esc(f.jenis_dokumentasi) + '" style="width:72px;height:72px;object-fit:cover;border-radius:8px"></a>').join('');
+    });
     file.onchange = () => { if (file.files[0]) hint.textContent = file.files[0].name; };
     m.querySelector('form').onsubmit = (e) => {
       e.preventDefault();
-      // Foto belum disimpan (belum ada backend); hanya jumlah dokumentasi yang bertambah.
-      data.hasil = data.hasil.map((x) => (x.id === item.id ? Object.assign({}, x, { foto: (+x.foto || 0) + 1 }) : x));
-      store.set('hasil', data.hasil);
-      m.remove(); render();
+      if (!file.files[0]) { er.textContent = 'Pilih foto terlebih dahulu.'; return; }
+      const btn = e.target.querySelector('button.solid'); btn.disabled = true; er.textContent = '';
+      api('POST', url, new FormData(e.target)).then((r) => {
+        if (!r.ok) { er.textContent = r.msg; btn.disabled = false; return; }
+        m.remove(); muat('hasil');
+      }).catch(() => { er.textContent = 'Tidak dapat terhubung ke server.'; btn.disabled = false; });
     };
   }
 
@@ -457,7 +479,7 @@
     else if (a === 'add') bukaForm(key);
     else if (a === 'edit') bukaForm(key, item);
     else if (a === 'photo') openPhoto(item);
-    else if (a === 'periksa') openForm('hasil', null, { titik: t.dataset.t });
+    else if (a === 'periksa') bukaForm('hasil', null, { titik: t.dataset.t });
     else if (a === 'del') confirmBox('Hapus data ini?', 'Data yang dihapus tidak bisa dikembalikan. Pastikan kamu memilih baris yang benar.', 'Hapus', 'danger', () => {
       if (CRUD[key].remote) {
         api('DELETE', CRUD[key].remote + '/' + id).then((r) => { if (!r.ok) alertBox(r.msg); muat(key); });
@@ -473,10 +495,10 @@
     });
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.modal').forEach((m) => m.remove()); });
-  window.addEventListener('hashchange', () => { $side.classList.remove('open'); render(); if (ROLE === 'petugas') muatTugasSaya(); });
+  window.addEventListener('hashchange', () => { $side.classList.remove('open'); render(); if (ROLE === 'petugas') muatPetugas(); });
 
   const $side = document.getElementById('side'), $main = document.getElementById('main');
   render();
-  if (ROLE === 'petugas') muatTugasSaya();
-  if (ROLE === 'admin') { muatLokasi(); Object.keys(CRUD).filter((k) => CRUD[k].remote).forEach(muat); }
+  if (ROLE === 'petugas') muat('hasil');
+  if (ROLE === 'admin') { muatLokasi(); Object.keys(CRUD).filter((k) => CRUD[k].remote && k !== 'hasil').forEach(muat); }
 })();

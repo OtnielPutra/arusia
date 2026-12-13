@@ -76,3 +76,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('api/tugas')->group(function (
 });
 Route::get('/api/drainase', [TugasController::class, 'titik'])->middleware(['auth', 'role:admin']);
 Route::get('/api/tugas-saya', [TugasController::class, 'saya'])->middleware(['auth', 'role:petugas']);
+
+// ---- Hasil pemeriksaan (khusus Petugas) ----
+Route::middleware(['auth', 'role:petugas'])->prefix('api/hasil')->group(function () {
+    Route::get('/', [\App\Http\Controllers\HasilController::class, 'index']);
+    Route::get('/titik', [\App\Http\Controllers\HasilController::class, 'titik']);
+    Route::post('/', [\App\Http\Controllers\HasilController::class, 'store']);
+    Route::put('/{id}', [\App\Http\Controllers\HasilController::class, 'update'])->whereNumber('id');
+    Route::get('/{id}/foto', [\App\Http\Controllers\HasilController::class, 'fotoDaftar'])->whereNumber('id');
+    Route::post('/{id}/foto', [\App\Http\Controllers\HasilController::class, 'fotoUnggah'])->whereNumber('id');
+});
