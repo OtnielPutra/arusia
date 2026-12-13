@@ -72,6 +72,11 @@
   const KOND = ['Lancar', 'Sedimen', 'Tersumbat'];
   const LEVEL = ['Siaga 1', 'Siaga 2', 'Waspada', 'Aman'];
 
+  // Pilihan petugas diambil dari tabel `pengguna`: hanya role Petugas Lapangan yang berstatus Aktif.
+  const namaPetugas = () => [...new Set((data.akun || [])
+    .filter((a) => String(a.role).toLowerCase() === 'petugas lapangan' && String(a.status).toLowerCase() === 'aktif')
+    .map((a) => a.nama))];
+
   // ===== Konfigurasi tabel CRUD: kolom [judul, field, tipe(b=badge,m=mono), format] =====
   const CRUD = {
     hasil: {
@@ -126,7 +131,7 @@
       title: 'Penugasan Inspeksi', w: [250,140,190,120,120,130], add: '+ Tambah Tugas',
       addT: 'Tambah / Ubah Tugas Petugas', addS: 'Tetapkan inspeksi drainase ke petugas.',
       cols: [['TUGAS', 'tugas'], ['PETUGAS', 'petugas'], ['TITIK', 'titik'], ['TENGGAT', 'tenggat', 'd'], ['STATUS', 'status', 'b']],
-      fields: [['tugas', 'Tugas', 'text', ''], ['petugas', 'Petugas', 'select', ['Budi S.', 'Sari W.', 'Rudi H.', 'Dewi L.']],
+      fields: [['tugas', 'Tugas', 'text', ''], ['petugas', 'Petugas', 'select', () => namaPetugas()],
         ['titik', 'Titik drainase', 'select', TITIK], ['tenggat', 'Tenggat', 'text', '07 Des 2026 · 15.00'], ['status', 'Status', 'select', ['Baru', 'Proses', 'Selesai']]],
       seed: [
         { tugas: 'Inspeksi sumbatan kanal', petugas: 'Budi S.', titik: 'Kanal Zona A', tenggat: 'Hari ini 15.00', status: 'Proses' },
@@ -339,10 +344,10 @@
   function openForm(key, item, preset) {
     const c = CRUD[key], edit = !!item, d = item || preset || (c.preset ? c.preset() : {});
     const fields = c.fields.map((f) => {
-      const n = f[0], t = f[2], o = f[3];
+      const n = f[0], t = f[2], o = typeof f[3] === 'function' ? f[3]() : f[3];
       if (t === 'lokasi') return lokasiHtml();
       let inp;
-      if (t === 'select') inp = '<select name="' + n + '" required>' + (d[n] ? '' : '<option value="">Pilih…</option>') + (d[n] && !o.some((x) => x.toLowerCase() === String(d[n]).toLowerCase()) ? o.concat([d[n]]) : o).map((x) => '<option' + (String(d[n]).toLowerCase() === x.toLowerCase() ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>';
+      if (t === 'select') inp = '<select name="' + n + '" required>' + (d[n] ? '' : '<option value="">Pilih…</option>') + (d[n] && !o.some((x) => x.toLowerCase() === String(d[n]).toLowerCase()) ? o.concat([d[n]]) : o).map((x) => '<option' + (String(d[n]).toLowerCase() === x.toLowerCase() ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
       else if (t === 'textarea') inp = '<textarea name="' + n + '" rows="3" placeholder="' + esc(o) + '">' + esc(d[n]) + '</textarea>';
       else inp = '<input name="' + n + '" type="' + t + '" placeholder="' + esc(o) + '" value="' + (t === 'password' ? '' : esc(d[n])) + '"' + (t === 'password' && edit ? '' : ' required') + (t === 'number' ? ' step="0.01" min="0"' : '') + '>';
       return '<label>' + f[1] + inp + '</label>';
@@ -374,6 +379,22 @@
     };
   }
 
+  // Form tugas: ambil ulang daftar akun dulu, supaya akun yang baru ditambahkan langsung muncul.
+  let memuatForm = false;
+  function bukaForm(key, item) {
+    if (key !== 'tugas') return openForm(key, item);
+    if (memuatForm) return;
+    memuatForm = true;
+    api('GET', '/api/akun')
+      .then((r) => {
+        if (!r.ok) { alertBox(r.msg); return; }
+        data.akun = r.d;
+        openForm(key, item);
+      })
+      .catch(() => alertBox('Daftar petugas gagal dimuat. Periksa koneksi ke server.'))
+      .then(() => { memuatForm = false; });
+  }
+
   function openPhoto(item) {
     const m = modal('<h3>Tambah Dokumentasi</h3><p class="sub">Lampirkan foto lapangan sebagai bukti pemeriksaan.</p><form>' +
       '<label>Foto dokumentasi<span class="drop"><input type="file" accept="image/*" hidden><span>Tarik foto ke sini atau klik untuk memilih</span></span></label>' +
@@ -399,8 +420,8 @@
     const item = key ? data[key].find((x) => x.id === id) : null;
     if (a === 'menu') { const o = $side.classList.toggle('open'); t.classList.toggle('open', o); t.setAttribute('aria-expanded', o); }
     else if (a === 'x') t.closest('.modal').remove();
-    else if (a === 'add') openForm(key);
-    else if (a === 'edit') openForm(key, item);
+    else if (a === 'add') bukaForm(key);
+    else if (a === 'edit') bukaForm(key, item);
     else if (a === 'photo') openPhoto(item);
     else if (a === 'periksa') openForm('hasil', null, { titik: t.dataset.t });
     else if (a === 'del') confirmBox('Hapus data ini?', 'Data yang dihapus tidak bisa dikembalikan. Pastikan kamu memilih baris yang benar.', 'Hapus', 'danger', () => {
