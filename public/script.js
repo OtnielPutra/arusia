@@ -4,7 +4,7 @@ let sess = null;
 try { sess = JSON.parse(sessionStorage.getItem('arusia_session')); } catch (e) {}
 loginBtns.forEach((b) => {
   if (sess && sess.role) b.textContent = 'Buka Dashboard';
-  b.addEventListener('click', () => { location.href = sess && sess.role ? sess.role + '.html' : 'login.html'; });
+  b.addEventListener('click', () => { location.href = sess && sess.role ? '/' + sess.role + '.html' : '/login.html'; });
 });
 
 // ===== Menu hamburger (mobile): buka/tutup dropdown dari atas =====
@@ -219,7 +219,9 @@ io.observe(document.getElementById('drainase'));
   const bar = document.getElementById('topbar');
   if (!bar) return;
   const menu = bar.querySelector('.menu');
-  const links = [...bar.querySelectorAll('.menu a, .mmenu a')];
+  // Hanya tautan ke bagian di halaman ini (#id). Tombol "Isi Survei" (URL luar) tidak boleh ikut,
+  // karena document.querySelector('https://…') melempar SyntaxError dan menghentikan seluruh script.
+  const links = [...bar.querySelectorAll('.menu a, .mmenu a')].filter((a) => /^#[A-Za-z][\w-]*$/.test(a.getAttribute('href') || ''));
   const desk = [...menu.querySelectorAll('a')];
   const pill = document.createElement('i'); pill.className = 'pill'; pill.setAttribute('aria-hidden', 'true'); menu.prepend(pill);
   let active = null, hovering = false, locked = false, lockTimer = 0;
@@ -277,29 +279,97 @@ io.observe(document.getElementById('drainase'));
   update();
 })();
 
-// ===== Cuaca Samarinda: data dari backend (GET /api/cuaca) =====
-// Jika backend belum dijalankan (mis. file dibuka langsung), data contoh di HTML tetap tampil.
+// ===== Peringatan dini (dari admin) + cuaca (BMKG) =====
+// Peringatan dimuat lebih dulu; cuaca menyusul setelahnya. Server lokal `php artisan serve` di Windows hanya
+// satu proses, jadi panggilan cuaca yang lambat tidak boleh membuat peringatan ikut menunggu.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  async function muat() {
-    try {
-      const r = await fetch('/api/cuaca', { cache: 'no-store' });
-      if (!r.ok) throw new Error(r.status);
-      const w = await r.json();
-      $('wTemp').textContent = w.suhu;
-      $('wRain').textContent = w.hujan24Jam;
-      $('wHum').textContent = w.kelembapan;
-      $('wCond').textContent = w.kondisi;
-      $('wUpd').textContent = 'Kondisi · update ' + w.diperbarui;
-      $('wHours').innerHTML = w.prakiraan.map((p) =>
-        '<div><span class="mono">' + esc(p.jam) + '</span><b>' + p.suhu + '°</b><small>Hujan ' + p.peluangHujan + '%</small></div>').join('');
-      const src = $('wSrc');
-      src.textContent = 'Data ' + w.lokasi + ' dari ' + w.sumber + ' · ' + w.diperbarui + ' ' + w.zona + (w.basi ? ' (data sebelumnya, sumber sedang gangguan)' : '');
-      src.hidden = false;
-    } catch (e) { /* biarkan data contoh */ }
-  }
-  muat();
-  setInterval(muat, 10 * 60 * 1000);
-})();
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  function ambilJson(url, ms) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    return fetch(url, { cache: 'no-store', headers: { 'Accept': 'application/json' }, signal: c.signal })
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .finally(() => clearTimeout(t));
+  }
+  const coba = (html) => html + ' <a href="#" data-retry style="text-decoration:underline">Coba lagi</a>';
+
+  // ---------- Peringatan dini: GET /api/peringatan-publik, diperbarui tiap 60 detik ----------
+  const box = $('peringatanList'), hero = $('heroPeringatan');
+  const warna = (lv) => (/^SIAGA/.test(lv) ? 'red' : lv === 'WASPADA' ? 'amber' : 'green');
+
+  function badgeHero(daftar, galat) {
+    if (!hero) return;
+    let w = 'amber', teks = 'PERINGATAN BELUM DAPAT DIMUAT';
+    if (!galat) {
+      if (!daftar.length) { w = 'green'; teks = 'TIDAK ADA PERINGATAN AKTIF'; }
+      else { w = daftar.some((d) => warna(d.level) === 'red') ? 'red' : 'amber'; teks = daftar.length + ' PERINGATAN DINI AKTIF'; }
+    }
+    hero.className = 'badge ' + w;
+    hero.innerHTML = '<i></i>' + teks;
+  }
+
+  function tampil(daftar) {
+    badgeHero(daftar, false);
+    if (!box) return;
+    if (!daftar.length) {
+      box.innerHTML = '<article class="card"><div class="row"><span class="badge green"><i></i>AMAN</span></div>' +
+        '<h3>Tidak ada peringatan dini saat ini</h3><p>Kondisi terpantau aman. Tetap pantau halaman ini untuk pembaruan.</p></article>';
+      return;
+    }
+    box.innerHTML = daftar.map((d) => {
+      const w = warna(d.level);
+      return '<article class="card' + (w === 'red' ? ' alert' : '') + '" style="margin-bottom:16px"><div class="row">' +
+        '<span class="badge ' + w + '"><i></i>' + esc(d.level) + '</span><span class="mono muted">' + esc(d.terbit) + '</span></div>' +
+        '<h3>' + esc(d.judul) + '</h3>' +
+        '<p>' + (d.area ? 'Area terdampak: ' + esc(d.area) + '. ' : '') + esc(d.isi) + '</p>' +
+        '<div class="tma-box"><div class="big mono">' + esc(d.tinggi_cm) + ' cm</div><div class="muted small">Tinggi muka air</div></div></article>';
+    }).join('');
+  }
+
+  function muatPeringatan() {
+    return ambilJson('/api/peringatan-publik', 15000).then((d) => tampil(Array.isArray(d) ? d : [])).catch(() => {
+      // Jika sebelumnya sudah ada daftar yang tampil, biarkan; hanya tampilkan galat saat belum ada isi.
+      if (box && !box.querySelector('.badge')) {
+        box.innerHTML = '<article class="card"><p class="muted">' + coba('Peringatan belum dapat dimuat.') + '</p></article>';
+        badgeHero([], true);
+      }
+    });
+  }
+
+  // ---------- Cuaca: GET /api/cuaca (sumber BMKG), diperbarui tiap 10 menit ----------
+  function muatCuaca() {
+    const src = $('wSrc');
+    return ambilJson('/api/cuaca', 15000).then((w) => {
+      $('wTemp').textContent = w.suhu;
+      $('wRain').textContent = String(w.hujan24Jam).replace('.', ',');
+      $('wHum').textContent = w.kelembapan == null ? '–' : w.kelembapan;
+      $('wCond').textContent = w.kondisi;
+      $('wUpd').textContent = 'Kondisi · update ' + w.diperbarui + ' ' + w.zona;
+      $('wHours').innerHTML = w.prakiraan.map((p) =>
+        '<div><span class="mono">' + esc(p.jam) + '</span><b>' + p.suhu + '°</b><small>' + esc(p.kondisi) + (p.hujan > 0 ? ' · ' + String(p.hujan).replace('.', ',') + ' mm' : '') + '</small></div>').join('');
+      src.textContent = 'Sumber data: ' + w.sumber + ' · ' + w.lokasi + (w.analisisBmkg ? ' · analisis ' + w.analisisBmkg + ' ' + w.zona : '') +
+        (w.basi ? ' (data sebelumnya, BMKG sedang tidak dapat dihubungi)' : '');
+      src.hidden = false;
+    }).catch(() => {
+      // Jangan menampilkan angka contoh sebagai cuaca asli; tampilkan pesan jelas jika belum ada data.
+      if ($('wTemp').textContent === '–') {
+        $('wCond').textContent = 'Belum tersedia';
+        $('wUpd').textContent = 'Data BMKG belum dapat dimuat';
+        $('wHours').innerHTML = '<p class="muted small" style="grid-column:1/-1;margin:0">Prakiraan belum tersedia.</p>';
+      }
+      src.innerHTML = coba('Data cuaca dari BMKG belum dapat dimuat.');
+      src.hidden = false;
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-retry]')) return;
+    e.preventDefault();
+    muatPeringatan().then(muatCuaca);
+  });
+
+  muatPeringatan().then(muatCuaca);
+  setInterval(muatPeringatan, 60 * 1000);
+  setInterval(muatCuaca, 10 * 60 * 1000);
+})();

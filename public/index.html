@@ -45,7 +45,7 @@
   <a class="btn" href="#peringatan">Lihat Peringatan Dini</a>
 
   <div class="status">
-    <span class="badge red"><i></i>PERINGATAN DINI AKTIF</span>
+    <span class="badge amber" id="heroPeringatan"><i></i>MEMUAT PERINGATAN…</span>
     <span class="badge amber"><i></i>DRAINASE 2 PERLU CEK</span>
     <span class="badge green"><i></i>SENSOR ONLINE</span>
   </div>
@@ -61,38 +61,25 @@
   <section id="peringatan">
     <h2>Peringatan Dini Banjir</h2>
     <p class="sub">Pembaruan langsung dari tim pemantau. Cek level dan area terdampak di sekitarmu.</p>
-    <article class="card alert">
-      <div class="row">
-        <span class="badge red"><i></i>SIAGA 2</span>
-        <span class="mono muted">Terbit 07 Des 2026 · 14.30 WITA</span>
-      </div>
-      <h3>Muka air sungai naik cepat, warga diminta bersiap</h3>
-      <p>Area terdampak: Kelurahan Tepian Utara, Kelurahan Pasar Lama, dan sekitar bantaran kanal Zona A. Hindari melintasi jalan tergenang dan siapkan dokumen penting di tempat tinggi.</p>
-      <div class="tma-box"><div class="big mono">187 cm</div><div class="muted small">Tinggi muka air (naik 12 cm/jam)</div></div>
-    </article>
+    <div id="peringatanList"><article class="card"><p class="muted">Memuat peringatan…</p></article></div>
   </section>
 
   <section id="cuaca">
     <h2>Informasi Cuaca Terkini</h2>
-    <p class="sub">Suhu, curah hujan, dan prakiraan beberapa jam ke depan.</p>
+    <p class="sub">Suhu, prakiraan hujan, dan cuaca beberapa jam ke depan (data BMKG, per 3 jam).</p>
     <div class="grid4">
-      <div class="card metric"><b class="mono" id="wTemp">28</b><u>°C</u><span>Suhu saat ini</span></div>
-      <div class="card metric"><b class="mono" id="wRain">42</b><u>mm</u><span>Curah hujan 24 jam</span></div>
-      <div class="card metric"><b class="mono" id="wHum">91</b><u>%</u><span>Kelembapan</span></div>
-      <div class="card metric"><b class="mono cond" id="wCond">Hujan Lebat</b><span id="wUpd">Kondisi · update 14.30</span></div>
+      <div class="card metric"><b class="mono" id="wTemp">–</b><u>°C</u><span>Suhu saat ini</span></div>
+      <div class="card metric"><b class="mono" id="wRain">–</b><u>mm</u><span>Prakiraan hujan 24 jam</span></div>
+      <div class="card metric"><b class="mono" id="wHum">–</b><u>%</u><span>Kelembapan</span></div>
+      <div class="card metric"><b class="mono cond" id="wCond">Memuat…</b><span id="wUpd">Mengambil data BMKG…</span></div>
     </div>
     <div class="card">
-      <h4>Prakiraan 6 jam ke depan</h4>
+      <h4>Prakiraan 18 jam ke depan (per 3 jam)</h4>
       <div class="hours" id="wHours">
-        <div><span class="mono">15.00</span><b>27°</b><small>Hujan 80%</small></div>
-        <div><span class="mono">16.00</span><b>27°</b><small>Hujan 85%</small></div>
-        <div><span class="mono">17.00</span><b>26°</b><small>Hujan 90%</small></div>
-        <div><span class="mono">18.00</span><b>26°</b><small>Hujan 70%</small></div>
-        <div><span class="mono">19.00</span><b>26°</b><small>Hujan 55%</small></div>
-        <div><span class="mono">20.00</span><b>25°</b><small>Hujan 40%</small></div>
+        <p class="muted small" style="grid-column:1/-1;margin:0">Memuat prakiraan…</p>
       </div>
     </div>
-    <p class="small muted" id="wSrc" hidden></p>
+    <p class="small muted" id="wSrc">Sumber data: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)</p>
   </section>
 
   <section id="potensi">
@@ -164,6 +151,6 @@
 
 
 <script src="daerah-data.js?v=19"></script>
-<script src="script.js?v=24"></script>
+<script src="script.js?v=27"></script>
 </body>
 </html>

@@ -5,7 +5,21 @@
   try { session = JSON.parse(sessionStorage.getItem('arusia_session')); } catch (e) {}
   if (!session) { try { if (/^arusia:/.test(window.name)) session = JSON.parse(window.name.slice(7)); } catch (e) {} }
   if (!session && new URLSearchParams(location.search).get('masuk') === ROLE) session = { role: ROLE };
-  if (!session || session.role !== ROLE) { location.replace('login.html'); return; }
+  if (!session || session.role !== ROLE) {
+    // Belum ada sesi di browser: tanya server apakah sudah login, baru putuskan.
+    fetch('/api/me', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((me) => {
+        if (!me) { location.replace('/login.html'); return; }
+        if (me.role !== ROLE) { location.replace('/' + me.role + '.html'); return; }
+        const j = JSON.stringify(me);
+        try { sessionStorage.setItem('arusia_session', j); } catch (e) {}
+        try { window.name = 'arusia:' + j; } catch (e) {}
+        location.reload();
+      })
+      .catch(() => location.replace('/login.html'));
+    return;
+  }
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cm = (v) => v + ' cm';
@@ -30,6 +44,30 @@
     set(k, v) { try { localStorage.setItem('arusia_' + k, JSON.stringify(v)); } catch (e) {} }
   };
 
+  // ===== Akun: tersambung ke database lewat Laravel =====
+  function api(method, url, body) {
+    return fetch('/csrf-token', { credentials: 'same-origin' }).then((r) => r.json()).then((t) =>
+      fetch(url, {
+        method, credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': t.token },
+        body: body ? JSON.stringify(body) : undefined
+      })
+    ).then((r) => r.json().catch(() => ({})).then((d) => {
+      if (r.status === 401 || r.status === 419) { location.replace('/login.html'); }
+      const msg = d.message || (d.errors && Object.values(d.errors)[0][0]) || 'Terjadi kesalahan. Coba lagi.';
+      return { ok: r.ok, d, msg };
+    }));
+  }
+  let lokasiData = [];
+  function muat(key) {
+    return api('GET', CRUD[key].remote).then((r) => { if (r.ok) { data[key] = r.d; render(); } });
+  }
+  function muatLokasi() {
+    return api('GET', '/api/lokasi')
+      .then((r) => { if (r.ok && Array.isArray(r.d)) { lokasiData = r.d; return true; } return false; })
+      .catch(() => false);
+  }
+
   const TITIK = ['Kanal Zona A', 'Gorong-gorong Pasar', 'Underpass Pasar Lama', 'Saluran Jl. Mawar', 'Saluran Jl. Melati'];
   const KOND = ['Lancar', 'Sedimen', 'Tersumbat'];
   const LEVEL = ['Siaga 1', 'Siaga 2', 'Waspada', 'Aman'];
@@ -53,15 +91,15 @@
         { tanggal: '05 Des 2026', titik: 'Saluran Jl. Melati', kondisi: 'Lancar', tma: 38, sedimen: 4, foto: 1, catatan: '' }]
     },
     peringatan: {
-      title: 'Daftar Peringatan Dini', w: [320,130,230,150,160], add: '+ Tambah Peringatan',
-      addT: 'Tambah / Ubah Peringatan Dini', addS: 'Peringatan akan tampil ke masyarakat setelah disimpan.',
-      cols: [['JUDUL', 'judul'], ['LEVEL', 'level', 'b'], ['AREA TERDAMPAK', 'area'], ['TERBIT', 'terbit', 'm']],
-      fields: [['level', 'Level', 'select', LEVEL], ['judul', 'Judul peringatan', 'text', ''], ['area', 'Area terdampak', 'textarea', ''], ['terbit', 'Waktu terbit', 'text', '07 Des 2026 · 14.30']],
-      seed: [
-        { judul: 'Muka air sungai naik cepat', level: 'Siaga 2', area: 'Tepian Utara, Pasar Lama', terbit: '07 Des · 14.30' },
-        { judul: 'Hujan lebat di wilayah hulu', level: 'Waspada', area: 'Bantaran kanal Zona A', terbit: '07 Des · 11.00' },
-        { judul: 'Genangan underpass', level: 'Waspada', area: 'Underpass Pasar Lama', terbit: '06 Des · 16.45' },
-        { judul: 'Peringatan dicabut', level: 'Aman', area: 'Jalan Poros Utara', terbit: '05 Des · 09.00' }]
+      title: 'Daftar Peringatan Dini', w: [250,110,210,110,160,110,150], add: '+ Tambah Peringatan', remote: '/api/peringatan',
+      addT: 'Tambah Peringatan Dini', addS: 'Peringatan akan tampil ke masyarakat setelah disimpan.',
+      editT: 'Ubah Peringatan Dini', editS: 'Perbarui isi atau status peringatan ini.',
+      cols: [['JUDUL', 'judul'], ['LEVEL', 'level', 'b'], ['AREA TERDAMPAK', 'area'], ['TINGGI AIR', 'tinggi', 'm', (v) => v + ' m'], ['TERBIT', 'terbit', 'm'], ['STATUS', 'status', 'b']],
+      fields: [['level', 'Level', 'select', ['Siaga 1', 'Siaga 2', 'Waspada', 'Aman']], ['judul', 'Judul peringatan', 'text', 'Contoh: Waspada genangan Teluk Dalam'],
+        ['lokasi', 'Lokasi terdampak', 'lokasi', ''], ['isi', 'Isi peringatan', 'textarea', 'Jelaskan kondisi dan imbauan untuk masyarakat…'],
+        ['tinggi', 'Tinggi air (meter)', 'number', '1.50'], ['waktu', 'Waktu terbit', 'datetime-local', ''], ['status', 'Status', 'select', ['Aktif', 'Selesai']]],
+      preset: () => { const n = new Date(); n.setMinutes(n.getMinutes() - n.getTimezoneOffset()); return { waktu: n.toISOString().slice(0, 16), status: 'Aktif' }; },
+      seed: []
     },
     data: {
       title: 'Data Titik & Zona', w: [280,170,230,140,160], add: '+ Tambah Data',
@@ -76,16 +114,13 @@
         { nama: 'Saluran Jl. Mawar', jenis: 'Saluran tersier', koordinat: '-1.2301, 116.7844', ambang: 60 }]
     },
     akun: {
-      title: 'Akun Petugas Drainase', w: [220,280,170,130,160], add: '+ Tambah Akun',
-      addT: 'Tambah / Ubah Akun Petugas', addS: 'Akun untuk masuk sebagai Petugas Drainase.',
-      cols: [['NAMA', 'nama'], ['EMAIL', 'email'], ['WILAYAH', 'wilayah'], ['STATUS', 'status', 'b']],
-      fields: [['nama', 'Nama lengkap', 'text', ''], ['email', 'Email', 'email', ''], ['wilayah', 'Wilayah tugas', 'select', ['Zona A', 'Pasar Lama', 'Hilir', 'Poros Utara']],
-        ['status', 'Status', 'select', ['Aktif', 'Nonaktif']], ['sandi', 'Kata sandi sementara', 'password', '••••••••']],
-      seed: [
-        { nama: 'Budi S.', email: 'budi@arusia.id', wilayah: 'Zona A', status: 'Aktif' },
-        { nama: 'Sari W.', email: 'sari@arusia.id', wilayah: 'Pasar Lama', status: 'Aktif' },
-        { nama: 'Rudi H.', email: 'rudi@arusia.id', wilayah: 'Hilir', status: 'Aktif' },
-        { nama: 'Dewi L.', email: 'dewi@arusia.id', wilayah: 'Poros Utara', status: 'Nonaktif' }]
+      title: 'Akun Pengguna', w: [220,280,170,130,160], add: '+ Tambah Akun', remote: '/api/akun',
+      addT: 'Tambah Akun', addS: 'Akun untuk masuk ke ARUSIA. Dashboard dibuka otomatis sesuai role.',
+      editT: 'Ubah Akun', editS: 'Kosongkan kata sandi jika tidak ingin menggantinya.',
+      cols: [['NAMA', 'nama'], ['EMAIL', 'email'], ['ROLE', 'role'], ['STATUS', 'status', 'b']],
+      fields: [['nama', 'Nama lengkap', 'text', ''], ['email', 'Email', 'email', ''], ['role', 'Role', 'select', ['Petugas Lapangan', 'Admin']],
+        ['status', 'Status', 'select', ['Aktif', 'Nonaktif']], ['sandi', 'Kata sandi (min. 8 karakter)', 'password', '••••••••']],
+      seed: []
     },
     tugas: {
       title: 'Penugasan Inspeksi', w: [250,140,190,120,120,130], add: '+ Tambah Tugas',
@@ -135,12 +170,12 @@
       { id: 'banjir', nav: 'Informasi Banjir', title: 'Dashboard Admin', sub: 'Ringkasan kondisi dan informasi banjir terkini.', dash: 'admin' },
       { id: 'peringatan', nav: 'Peringatan Dini', title: 'Peringatan Dini', sub: 'Kelola peringatan dini yang tampil ke masyarakat.', crud: 'peringatan' },
       { id: 'data', nav: 'Data Aplikasi', title: 'Data Aplikasi', sub: 'Kelola data master titik, zona, dan parameter.', crud: 'data' },
-      { id: 'akun', nav: 'Akun Petugas', title: 'Akun Petugas', sub: 'Kelola akun Petugas Drainase.', crud: 'akun' },
+      { id: 'akun', nav: 'Akun Pengguna', title: 'Akun Pengguna', sub: 'Kelola akun yang bisa masuk ke ARUSIA.', crud: 'akun' },
       { id: 'tugas', nav: 'Tugas Petugas', title: 'Tugas Petugas', sub: 'Atur penugasan inspeksi drainase.', crud: 'tugas' }]
   }[ROLE];
 
   const data = {};
-  Object.keys(CRUD).forEach((k) => { data[k] = store.get(k, CRUD[k].seed); });
+  Object.keys(CRUD).forEach((k) => { data[k] = CRUD[k].remote ? [] : store.get(k, CRUD[k].seed); });
   let current = PAGES[0], lastPage = null;
 
   // ===== Render =====
@@ -159,7 +194,7 @@
   function render() {
     const id = location.hash.slice(1);
     current = PAGES.find((p) => p.id === id) || PAGES[0];
-    const name = ROLE === 'admin' ? 'Admin Utama' : 'Budi S.';
+    const name = session.nama || (ROLE === 'admin' ? 'Admin Utama' : 'Petugas');
     $side.innerHTML = '<div class="logo">ARUSIA</div><div class="role">' + (ROLE === 'admin' ? 'ADMIN' : 'PETUGAS DRAINASE') + '</div>' +
       '<button class="burger" data-a="menu" aria-label="Buka menu" aria-expanded="false"><span></span><span></span><span></span></button>' +
       '<div class="snav">' + PAGES.map((p) => '<a href="#' + p.id + '" class="' + (p === current ? 'on' : '') + '">' + p.nav + '</a>').join('') +
@@ -199,22 +234,137 @@
     m.querySelector('[data-ok]').onclick = () => { m.remove(); fn(); };
   }
 
+  // ===== Lokasi terdampak: dropdown kelurahan Samarinda + kolom cari =====
+  function lokasiHtml() {
+    return '<div class="fld"><label for="cbLokasi">Lokasi terdampak</label>' +
+      '<div class="cb"><input id="cbLokasi" class="cb-in" type="text" required autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cbList" aria-autocomplete="list" placeholder="Cari atau pilih kelurahan…">' +
+      '<span class="cb-arrow" aria-hidden="true">▾</span><input type="hidden" name="lokasi"><ul class="cb-list" id="cbList" role="listbox" hidden></ul></div>' +
+      '<p class="lkhint" role="alert"></p></div>';
+  }
+
+  function wireLokasi(m, d) {
+    const $i = m.querySelector('.cb-in'), $v = m.querySelector('input[name=lokasi]'), $ul = m.querySelector('.cb-list'),
+      $h = m.querySelector('.lkhint'), $cb = m.querySelector('.cb');
+    const norm = (x) => String(x || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const PESAN_PILIH = 'Pilih salah satu kelurahan dari daftar.';
+    let items = [], shown = [], act = -1;
+
+    function setItems() {
+      items = lokasiData.slice();
+      // Peringatan lama dengan lokasi di luar daftar kelurahan tetap bisa diubah tanpa kehilangan lokasinya.
+      if (d.lokasi && !items.some((x) => x.label === d.lokasi)) items.unshift({ label: d.lokasi, kecamatan: 'Lokasi lama' });
+    }
+    function validasi() {
+      $i.setCustomValidity($v.value ? '' : (items.length ? PESAN_PILIH : 'Daftar kelurahan belum dimuat.'));
+    }
+    function buka() { $ul.hidden = false; $i.setAttribute('aria-expanded', 'true'); }
+    function tutup() { $ul.hidden = true; $i.setAttribute('aria-expanded', 'false'); act = -1; }
+    function gambar() {
+      // Setelah memilih, tampilkan semua pilihan lagi (bukan hanya yang terpilih).
+      const q = $v.value && norm($i.value) === norm($v.value) ? '' : norm($i.value);
+      shown = items.filter((x) => !q || norm(x.label).includes(q) || norm(x.kecamatan).includes(q));
+      $ul.innerHTML = shown.length
+        ? shown.map((x, i) => '<li role="option" id="cbo' + i + '" data-i="' + i + '"' + (x.label === $v.value ? ' aria-selected="true"' : '') + (i === act ? ' class="on"' : '') + '><span>' + esc(x.label) + '</span><small>' + esc(x.kecamatan) + '</small></li>').join('')
+        : '<li class="cb-empty">' + (items.length ? 'Kelurahan tidak ditemukan. Periksa ejaan atau coba kata lain.' : 'Daftar kelurahan belum tersedia.') + '</li>';
+      const on = $ul.querySelector('li.on');
+      if (on) { $i.setAttribute('aria-activedescendant', on.id); on.scrollIntoView({ block: 'nearest' }); } else $i.removeAttribute('aria-activedescendant');
+    }
+    function pilih(x) {
+      $v.value = x.label; $i.value = x.label; $h.textContent = '';
+      tutup(); validasi();
+    }
+    function awal() {
+      if (d.lokasi) { $v.value = d.lokasi; $i.value = d.lokasi; }
+      validasi();
+    }
+    function muatDaftar() {
+      $i.disabled = true; $i.placeholder = 'Memuat daftar kelurahan…'; $h.textContent = '';
+      muatLokasi().then((ok) => {
+        if (!document.body.contains($i)) return;
+        $i.disabled = false; $i.placeholder = 'Cari atau pilih kelurahan…';
+        setItems(); awal();
+        if (!ok) $h.innerHTML = 'Daftar kelurahan gagal dimuat. <button type="button" class="lnk" data-retry>Coba lagi</button>';
+      });
+    }
+
+    $i.addEventListener('input', () => {
+      $v.value = ''; $h.textContent = '';
+      const tepat = items.find((x) => norm(x.label) === norm($i.value));
+      if (tepat) { pilih(tepat); return; }
+      act = -1; gambar(); buka(); validasi();
+    });
+    $i.addEventListener('focus', () => { $i.select(); gambar(); buka(); });
+    $i.addEventListener('click', () => { if ($ul.hidden) { gambar(); buka(); } });
+    $i.addEventListener('blur', () => {
+      tutup();
+      if (!$v.value && $i.value.trim()) $h.textContent = PESAN_PILIH;
+    });
+    $i.addEventListener('keydown', (e) => {
+      const terbuka = !$ul.hidden;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!terbuka) { gambar(); buka(); return; }
+        if (!shown.length) return;
+        act = e.key === 'ArrowDown' ? (act + 1) % shown.length : (act <= 0 ? shown.length - 1 : act - 1);
+        gambar();
+      } else if (e.key === 'Enter' && terbuka) {
+        e.preventDefault();
+        if (act < 0 && shown.length === 1) act = 0;
+        if (act >= 0 && shown[act]) pilih(shown[act]);
+      } else if (e.key === 'Escape' && terbuka) {
+        e.preventDefault(); e.stopPropagation(); tutup();   // tutup daftar saja, bukan seluruh form
+      } else if (e.key === 'Tab') tutup();
+    });
+    $ul.addEventListener('mousedown', (e) => {
+      e.preventDefault();   // jaga fokus tetap di kolom cari
+      const li = e.target.closest('li[data-i]');
+      if (li && shown[li.dataset.i]) pilih(shown[li.dataset.i]);
+    });
+    $cb.querySelector('.cb-arrow').addEventListener('mousedown', (e) => e.preventDefault());
+    $cb.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.cb-arrow')) { e.preventDefault(); if ($ul.hidden) { $i.focus(); gambar(); buka(); } else tutup(); }
+    });
+    $h.addEventListener('click', (e) => { if (e.target.closest('[data-retry]')) muatDaftar(); });
+
+    setItems();
+    if (lokasiData.length) awal(); else muatDaftar();
+    validasi();
+  }
+
+  function alertBox(msg) {
+    const m = modal('<h3>Tidak bisa dilakukan</h3><p class="sub">' + esc(msg) + '</p><div class="foot"><button class="btn solid" data-a="x">Tutup</button></div>');
+    return m;
+  }
+
   function openForm(key, item, preset) {
-    const c = CRUD[key], edit = !!item, d = item || preset || {};
+    const c = CRUD[key], edit = !!item, d = item || preset || (c.preset ? c.preset() : {});
     const fields = c.fields.map((f) => {
       const n = f[0], t = f[2], o = f[3];
+      if (t === 'lokasi') return lokasiHtml();
       let inp;
-      if (t === 'select') inp = '<select name="' + n + '" required>' + (d[n] ? '' : '<option value="">Pilih…</option>') + o.map((x) => '<option' + (String(d[n]).toLowerCase() === x.toLowerCase() ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>';
+      if (t === 'select') inp = '<select name="' + n + '" required>' + (d[n] ? '' : '<option value="">Pilih…</option>') + (d[n] && !o.some((x) => x.toLowerCase() === String(d[n]).toLowerCase()) ? o.concat([d[n]]) : o).map((x) => '<option' + (String(d[n]).toLowerCase() === x.toLowerCase() ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>';
       else if (t === 'textarea') inp = '<textarea name="' + n + '" rows="3" placeholder="' + esc(o) + '">' + esc(d[n]) + '</textarea>';
-      else inp = '<input name="' + n + '" type="' + t + '" placeholder="' + esc(o) + '" value="' + (t === 'password' ? '' : esc(d[n])) + '"' + (t === 'password' && edit ? '' : ' required') + '>';
+      else inp = '<input name="' + n + '" type="' + t + '" placeholder="' + esc(o) + '" value="' + (t === 'password' ? '' : esc(d[n])) + '"' + (t === 'password' && edit ? '' : ' required') + (t === 'number' ? ' step="0.01" min="0"' : '') + '>';
       return '<label>' + f[1] + inp + '</label>';
     }).join('');
     const m = modal('<h3>' + (edit && c.editT ? c.editT : c.addT) + '</h3><p class="sub">' + (edit && c.editS ? c.editS : c.addS) + '</p><form>' + fields +
       '<div class="foot"><button type="button" class="btn" data-a="x">Batal</button><button class="btn solid">' + (edit ? 'Simpan Perubahan' : 'Simpan') + '</button></div></form>');
+    if (c.fields.some((f) => f[2] === 'lokasi')) wireLokasi(m, d);
     m.querySelector('form').onsubmit = (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(e.target));
-      delete v.sandi; // kata sandi tidak disimpan di browser; nanti diproses backend
+      if (c.remote) {
+        const btn = e.target.querySelector('button.solid'); btn.disabled = true;
+        let er = e.target.querySelector('.ferr');
+        if (!er) { er = document.createElement('p'); er.className = 'ferr'; er.style.cssText = 'color:#dc2626;font-weight:600;font-size:14px;margin:0 0 8px'; e.target.insertBefore(er, e.target.querySelector('.foot')); }
+        er.textContent = '';
+        api(edit ? 'PUT' : 'POST', c.remote + (edit ? '/' + item.id : ''), v).then((r) => {
+          if (!r.ok) { er.textContent = r.msg; btn.disabled = false; return; }
+          m.remove(); muat(key);
+        }).catch(() => { er.textContent = 'Tidak dapat terhubung ke server.'; btn.disabled = false; });
+        return;
+      }
+      delete v.sandi;
       data[key] = edit ? data[key].map((x) => (x.id === item.id ? Object.assign({}, x, v) : x))
         : [Object.assign({ id: Date.now() }, c.defaults ? c.defaults() : {}, v)].concat(data[key]);
       store.set(key, data[key]);
@@ -254,11 +404,17 @@
     else if (a === 'photo') openPhoto(item);
     else if (a === 'periksa') openForm('hasil', null, { titik: t.dataset.t });
     else if (a === 'del') confirmBox('Hapus data ini?', 'Data yang dihapus tidak bisa dikembalikan. Pastikan kamu memilih baris yang benar.', 'Hapus', 'danger', () => {
+      if (CRUD[key].remote) {
+        api('DELETE', CRUD[key].remote + '/' + id).then((r) => { if (!r.ok) alertBox(r.msg); muat(key); });
+        return;
+      }
       data[key] = data[key].filter((x) => x.id !== id); store.set(key, data[key]); render();
     });
     else if (a === 'logout') confirmBox('Keluar dari ARUSIA?', 'Sesi kerja kamu akan diakhiri. Kamu bisa masuk lagi kapan saja.', 'Ya, Keluar', 'danger', () => {
       try { sessionStorage.removeItem('arusia_session'); } catch (err) {} window.name = '';
-      location.href = 'index.html';
+      fetch('/csrf-token', { credentials: 'same-origin' }).then((r) => r.json()).then((t) =>
+        fetch('/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': t.token, 'Accept': 'application/json' } })
+      ).catch(() => {}).then(() => { location.href = '/'; });
     });
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.modal').forEach((m) => m.remove()); });
@@ -266,4 +422,5 @@
 
   const $side = document.getElementById('side'), $main = document.getElementById('main');
   render();
+  if (ROLE === 'admin') { muatLokasi(); Object.keys(CRUD).filter((k) => CRUD[k].remote).forEach(muat); }
 })();

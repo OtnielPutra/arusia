@@ -211,3 +211,16 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:rgba(255,255,255
 }
 @media(max-width:400px){.dtop .back .long{display:none}.dtop .back{padding:8px 13px}.dtop .logo{font-size:17px;letter-spacing:.8px}}
 @media(prefers-reduced-motion:reduce){.dtop,.dtop .logo,.dtop .back{transition:none}}
+
+/* lokasi terdampak: dropdown + cari */
+.fld{display:flex;flex-direction:column;gap:6px}
+.cb{position:relative}.cb-in{padding-right:44px}
+.cb-arrow{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:14px;color:rgba(255,255,255,.85);cursor:pointer}
+.cb-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;max-height:240px;overflow-y:auto;margin:0;padding:6px;list-style:none;border-radius:12px;background:#0f2d52;border:1px solid var(--line);box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.cb-list li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px}
+.cb-list li small{font-size:12px;color:rgba(226,232,240,.7);white-space:nowrap}
+.cb-list li:hover,.cb-list li.on{background:rgba(126,196,232,.28)}
+.cb-list li[aria-selected=true]{font-weight:700}
+.cb-list li.cb-empty{cursor:default;justify-content:flex-start;color:rgba(226,232,240,.85)}.cb-list li.cb-empty:hover{background:none}
+.lkhint{color:#fecaca;font-weight:600;font-size:13px;margin:0}.lkhint:empty{display:none}
+.lkhint .lnk{color:#fff;text-decoration:underline;background:none;border:0;cursor:pointer;font:inherit;padding:0}

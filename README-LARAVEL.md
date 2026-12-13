@@ -45,3 +45,31 @@ Tes memakai data tiruan (tidak memanggil internet).
 | `routes/web.php` | Rute `/` dan `/api/cuaca` |
 | `public/*` | Halaman ARUSIA (HTML/CSS/JS yang sudah ada) |
 | `tests/Feature/CuacaTest.php` | 4 tes otomatis |
+
+## Login & database (tahap 2)
+1. Buat database `arusia` di MySQL, lalu impor `arusia.sql`.
+2. Di `.env`: `DB_DATABASE=arusia`, isi `DB_USERNAME` / `DB_PASSWORD`, `SESSION_DRIVER=file`.
+3. Kata sandi di dump masih contoh (bukan bcrypt asli). Set sandi asli:
+   `php artisan arusia:set-password rizky.pratama@example.id sandiAnda`
+4. Role dibaca dari kolom `pengguna.role`, peta ke dashboard ada di `config/arusia.php` (`roles`).
+   Tidak perlu `php artisan migrate` untuk tabel `pengguna`.
+
+## Menu "Akun Pengguna" (khusus Admin)
+Menu di dashboard Admin kini tersambung ke tabel `pengguna`: tambah, ubah, hapus akun. Sandi otomatis di-hash bcrypt (min. 8 karakter).
+Akun Admin pertama tetap dibuat lewat `php artisan arusia:set-password` atau langsung di database.
+Akun yang sudah punya riwayat pemeriksaan tidak bisa dihapus (nonaktifkan saja).
+
+## Catatan upgrade
+Hapus `public/admin.html` dan `public/petugas.html` jika masih ada. Dashboard kini disajikan Laravel dari `resources/dashboard/` (harus login).
+
+## Menu "Peringatan Dini" (khusus Admin)
+Tersimpan di tabel `peringatan_banjir`; lokasi terdampak diambil dari tabel `lokasi_pantau`. CRUD lewat `/api/peringatan`.
+Kolom `id_pengguna` otomatis diisi admin yang membuat peringatan.
+
+## Role
+Hanya ada dua role: `Admin` dan `Petugas Lapangan`. Jika database lama masih punya akun `Operator`, jalankan:
+`UPDATE pengguna SET role = 'Petugas Lapangan' WHERE role = 'Operator';`
+
+## Beranda terhubung ke Peringatan Dini
+Bagian "Peringatan Dini Banjir" di `index.html` membaca `GET /api/peringatan-publik` (tanpa login): hanya peringatan berstatus `Aktif` dengan level Siaga 1/2 atau Waspada, maksimal 5, diurutkan dari yang paling berat. Halaman menyegarkan diri tiap 60 detik.
+Untuk menarik peringatan dari beranda, ubah statusnya menjadi `Selesai` atau levelnya menjadi `Aman`.
