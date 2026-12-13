@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PeringatanController;
 use App\Http\Controllers\CuacaController;
 use App\Http\Controllers\GeokodeController;
+use App\Http\Controllers\TugasController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -65,3 +66,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('api')->group(function () {
     Route::put('/peringatan/{id}', [PeringatanController::class, 'update'])->whereNumber('id');
     Route::delete('/peringatan/{id}', [PeringatanController::class, 'destroy'])->whereNumber('id');
 });
+
+// ---- Tugas petugas ----
+Route::middleware(['auth', 'role:admin'])->prefix('api/tugas')->group(function () {
+    Route::get('/', [TugasController::class, 'index']);
+    Route::post('/', [TugasController::class, 'store']);
+    Route::put('/{id}', [TugasController::class, 'update'])->whereNumber('id');
+    Route::delete('/{id}', [TugasController::class, 'destroy'])->whereNumber('id');
+});
+Route::get('/api/drainase', [TugasController::class, 'titik'])->middleware(['auth', 'role:admin']);
+Route::get('/api/tugas-saya', [TugasController::class, 'saya'])->middleware(['auth', 'role:petugas']);

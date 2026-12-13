@@ -59,6 +59,8 @@
     }));
   }
   let lokasiData = [];
+  let titikData = [];
+  let tugasSaya = null, pesanTugas = 'Memuat tugas…';
   function muat(key) {
     return api('GET', CRUD[key].remote).then((r) => { if (r.ok) { data[key] = r.d; render(); } });
   }
@@ -75,8 +77,8 @@
   // Pilihan petugas diambil dari tabel `pengguna`: hanya role Petugas Lapangan yang berstatus Aktif.
   const daftarPetugas = () => (data.akun || [])
     .filter((a) => String(a.role).toLowerCase() === 'petugas lapangan' && String(a.status).toLowerCase() === 'aktif')
-    .filter((a, i, all) => all.findIndex((x) => x.nama === a.nama) === i)
-    .map((a) => ({ label: a.nama, kecamatan: a.email }));
+    .map((a, i, all) => ({ id: a.id, kecamatan: a.email,
+      label: all.some((x) => x !== a && x.nama === a.nama) ? a.nama + ' (' + a.email + ')' : a.nama }));
 
   // ===== Konfigurasi tabel CRUD: kolom [judul, field, tipe(b=badge,m=mono), format] =====
   const CRUD = {
@@ -129,16 +131,17 @@
       seed: []
     },
     tugas: {
-      title: 'Penugasan Inspeksi', w: [250,140,190,120,120,130], add: '+ Tambah Tugas',
+      title: 'Penugasan Inspeksi', w: [250,140,190,120,120,130], add: '+ Tambah Tugas', remote: '/api/tugas',
+      kirim: (v, item) => {
+        const p = daftarPetugas().find((x) => x.label === v.petugas);
+        const t = titikData.find((x) => x.label === v.titik);
+        return Object.assign({}, v, { id_pengguna: p ? p.id : item && item.id_pengguna, id_drainase: t ? t.id : item && item.id_drainase });
+      },
       addT: 'Tambah / Ubah Tugas Petugas', addS: 'Tetapkan inspeksi drainase ke petugas.',
       cols: [['TUGAS', 'tugas'], ['PETUGAS', 'petugas'], ['TITIK', 'titik'], ['TENGGAT', 'tenggat', 'd'], ['STATUS', 'status', 'b']],
       fields: [['tugas', 'Tugas', 'text', ''], ['petugas', 'Petugas', 'combo', ''],
-        ['titik', 'Titik drainase', 'select', TITIK], ['tenggat', 'Tenggat', 'text', '07 Des 2026 · 15.00'], ['status', 'Status', 'select', ['Baru', 'Proses', 'Selesai']]],
-      seed: [
-        { tugas: 'Inspeksi sumbatan kanal', petugas: 'Budi S.', titik: 'Kanal Zona A', tenggat: 'Hari ini 15.00', status: 'Proses' },
-        { tugas: 'Pengerukan sedimen', petugas: 'Sari W.', titik: 'Gorong-gorong Pasar', tenggat: '08 Des', status: 'Baru' },
-        { tugas: 'Cek genangan underpass', petugas: 'Rudi H.', titik: 'Underpass Pasar Lama', tenggat: 'Hari ini 16.30', status: 'Proses' },
-        { tugas: 'Inspeksi rutin', petugas: 'Dewi L.', titik: 'Saluran Jl. Mawar', tenggat: '06 Des', status: 'Selesai' }]
+        ['titik', 'Titik drainase', 'combo', ''], ['tenggat', 'Tenggat', 'date', ''], ['status', 'Status', 'select', ['Baru', 'Proses', 'Selesai']]],
+      seed: []
     }
   };
 
@@ -209,8 +212,15 @@
     let body = '';
     if (current.dash) {
       const d = DASH[current.dash];
+      let milik = '';
+      if (current.dash === 'petugas') {
+        d.metrics[0] = [tugasSaya ? tugasSaya.filter((t) => t.status !== 'Selesai').length : '–', 'Tugas belum selesai'];
+        milik = '<div class="card"><div class="ttl"><h2>Tugas Saya</h2></div>' + (tugasSaya
+          ? table(CRUD.tugas.cols.filter((x) => x[1] !== 'petugas'), tugasSaya, null, [250,190,120,120])
+          : '<p class="empty">' + pesanTugas + '</p>') + '</div>';
+      }
       const act = d.action ? (r) => '<button class="lnk" data-a="periksa" data-t="' + esc(r.titik) + '">' + d.action + '</button>' : null;
-      body = '<div class="metrics">' + d.metrics.map((m) => '<div class="card"><b>' + m[0] + '</b><span>' + m[1] + '</span></div>').join('') + '</div>' +
+      body = '<div class="metrics">' + d.metrics.map((m) => '<div class="card"><b>' + m[0] + '</b><span>' + m[1] + '</span></div>').join('') + '</div>' + milik +
         '<div class="card"><div class="ttl"><h2>' + d.title + '</h2></div>' + table(d.cols, d.rows, act, d.w) + '</div>';
     } else {
       const c = CRUD[current.crud];
@@ -223,6 +233,13 @@
       '<div class="me"><b></b>' + '<span>' + esc(name) + '</span><small>▾</small></div></div>' + body;
     const anim = current.id !== lastPage; lastPage = current.id;
     $main.className = 'main' + (anim ? ' anim' : '');
+  }
+
+  function muatTugasSaya() {
+    return api('GET', '/api/tugas-saya')
+      .then((r) => { if (r.ok) tugasSaya = r.d; else pesanTugas = r.msg; })
+      .catch(() => { pesanTugas = 'Tugas gagal dimuat.'; })
+      .then(render);
   }
 
   // ===== Modal =====
@@ -247,7 +264,10 @@
       list: () => lokasiData, muat: () => muatLokasi() },
     petugas: { id: 'cbPetugas', label: 'Petugas', ph: 'Cari atau pilih petugas…', pilih: 'Pilih salah satu petugas dari daftar.',
       kosong: 'Belum ada akun Petugas Lapangan yang aktif.', takAda: 'Petugas tidak ditemukan.', lama: 'Data lama',
-      list: () => daftarPetugas() }
+      list: () => daftarPetugas() },
+    titik: { id: 'cbTitik', label: 'Titik drainase', ph: 'Cari atau pilih saluran…', pilih: 'Pilih salah satu saluran dari daftar.',
+      kosong: 'Belum ada data drainase.', takAda: 'Saluran tidak ditemukan.', lama: 'Data lama',
+      list: () => titikData }
   };
   function comboHtml(name) {
     const k = COMBO[name];
@@ -375,7 +395,7 @@
         let er = e.target.querySelector('.ferr');
         if (!er) { er = document.createElement('p'); er.className = 'ferr'; er.style.cssText = 'color:#dc2626;font-weight:600;font-size:14px;margin:0 0 8px'; e.target.insertBefore(er, e.target.querySelector('.foot')); }
         er.textContent = '';
-        api(edit ? 'PUT' : 'POST', c.remote + (edit ? '/' + item.id : ''), v).then((r) => {
+        api(edit ? 'PUT' : 'POST', c.remote + (edit ? '/' + item.id : ''), c.kirim ? c.kirim(v, item) : v).then((r) => {
           if (!r.ok) { er.textContent = r.msg; btn.disabled = false; return; }
           m.remove(); muat(key);
         }).catch(() => { er.textContent = 'Tidak dapat terhubung ke server.'; btn.disabled = false; });
@@ -397,13 +417,15 @@
     if (key !== 'tugas') return openForm(key, item);
     if (memuatForm) return;
     memuatForm = true;
-    api('GET', '/api/akun')
-      .then((r) => {
-        if (!r.ok) { alertBox(r.msg); return; }
+    Promise.all([api('GET', '/api/akun'), api('GET', '/api/drainase')])
+      .then(([r, t]) => {
+        if (!r.ok || !t.ok) { alertBox((r.ok ? t : r).msg); return; }
+        titikData = t.d;
         data.akun = r.d;
-        openForm(key, item);
+        const p = item && daftarPetugas().find((x) => x.id === item.id_pengguna);
+        openForm(key, p ? Object.assign({}, item, { petugas: p.label }) : item);
       })
-      .catch(() => alertBox('Daftar petugas gagal dimuat. Periksa koneksi ke server.'))
+      .catch(() => alertBox('Data form gagal dimuat. Periksa koneksi ke server.'))
       .then(() => { memuatForm = false; });
   }
 
@@ -451,9 +473,10 @@
     });
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.modal').forEach((m) => m.remove()); });
-  window.addEventListener('hashchange', () => { $side.classList.remove('open'); render(); });
+  window.addEventListener('hashchange', () => { $side.classList.remove('open'); render(); if (ROLE === 'petugas') muatTugasSaya(); });
 
   const $side = document.getElementById('side'), $main = document.getElementById('main');
   render();
+  if (ROLE === 'petugas') muatTugasSaya();
   if (ROLE === 'admin') { muatLokasi(); Object.keys(CRUD).filter((k) => CRUD[k].remote).forEach(muat); }
 })();
