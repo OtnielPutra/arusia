@@ -73,9 +73,10 @@
   const LEVEL = ['Siaga 1', 'Siaga 2', 'Waspada', 'Aman'];
 
   // Pilihan petugas diambil dari tabel `pengguna`: hanya role Petugas Lapangan yang berstatus Aktif.
-  const namaPetugas = () => [...new Set((data.akun || [])
+  const daftarPetugas = () => (data.akun || [])
     .filter((a) => String(a.role).toLowerCase() === 'petugas lapangan' && String(a.status).toLowerCase() === 'aktif')
-    .map((a) => a.nama))];
+    .filter((a, i, all) => all.findIndex((x) => x.nama === a.nama) === i)
+    .map((a) => ({ label: a.nama, kecamatan: a.email }));
 
   // ===== Konfigurasi tabel CRUD: kolom [judul, field, tipe(b=badge,m=mono), format] =====
   const CRUD = {
@@ -101,7 +102,7 @@
       editT: 'Ubah Peringatan Dini', editS: 'Perbarui isi atau status peringatan ini.',
       cols: [['JUDUL', 'judul'], ['LEVEL', 'level', 'b'], ['AREA TERDAMPAK', 'area'], ['TINGGI AIR', 'tinggi', 'm', (v) => v + ' m'], ['TERBIT', 'terbit', 'm'], ['STATUS', 'status', 'b']],
       fields: [['level', 'Level', 'select', ['Siaga 1', 'Siaga 2', 'Waspada', 'Aman']], ['judul', 'Judul peringatan', 'text', 'Contoh: Waspada genangan Teluk Dalam'],
-        ['lokasi', 'Lokasi terdampak', 'lokasi', ''], ['isi', 'Isi peringatan', 'textarea', 'Jelaskan kondisi dan imbauan untuk masyarakat…'],
+        ['lokasi', 'Lokasi terdampak', 'combo', ''], ['isi', 'Isi peringatan', 'textarea', 'Jelaskan kondisi dan imbauan untuk masyarakat…'],
         ['tinggi', 'Tinggi air (meter)', 'number', '1.50'], ['waktu', 'Waktu terbit', 'datetime-local', ''], ['status', 'Status', 'select', ['Aktif', 'Selesai']]],
       preset: () => { const n = new Date(); n.setMinutes(n.getMinutes() - n.getTimezoneOffset()); return { waktu: n.toISOString().slice(0, 16), status: 'Aktif' }; },
       seed: []
@@ -131,7 +132,7 @@
       title: 'Penugasan Inspeksi', w: [250,140,190,120,120,130], add: '+ Tambah Tugas',
       addT: 'Tambah / Ubah Tugas Petugas', addS: 'Tetapkan inspeksi drainase ke petugas.',
       cols: [['TUGAS', 'tugas'], ['PETUGAS', 'petugas'], ['TITIK', 'titik'], ['TENGGAT', 'tenggat', 'd'], ['STATUS', 'status', 'b']],
-      fields: [['tugas', 'Tugas', 'text', ''], ['petugas', 'Petugas', 'select', () => namaPetugas()],
+      fields: [['tugas', 'Tugas', 'text', ''], ['petugas', 'Petugas', 'combo', ''],
         ['titik', 'Titik drainase', 'select', TITIK], ['tenggat', 'Tenggat', 'text', '07 Des 2026 · 15.00'], ['status', 'Status', 'select', ['Baru', 'Proses', 'Selesai']]],
       seed: [
         { tugas: 'Inspeksi sumbatan kanal', petugas: 'Budi S.', titik: 'Kanal Zona A', tenggat: 'Hari ini 15.00', status: 'Proses' },
@@ -239,28 +240,39 @@
     m.querySelector('[data-ok]').onclick = () => { m.remove(); fn(); };
   }
 
-  // ===== Lokasi terdampak: dropdown kelurahan Samarinda + kolom cari =====
-  function lokasiHtml() {
-    return '<div class="fld"><label for="cbLokasi">Lokasi terdampak</label>' +
-      '<div class="cb"><input id="cbLokasi" class="cb-in" type="text" required autocomplete="off" role="combobox" aria-expanded="false" aria-controls="cbList" aria-autocomplete="list" placeholder="Cari atau pilih kelurahan…">' +
-      '<span class="cb-arrow" aria-hidden="true">▾</span><input type="hidden" name="lokasi"><ul class="cb-list" id="cbList" role="listbox" hidden></ul></div>' +
+  // ===== Dropdown dengan kolom cari (lokasi terdampak & petugas) =====
+  const COMBO = {
+    lokasi: { id: 'cbLokasi', label: 'Lokasi terdampak', ph: 'Cari atau pilih kelurahan…', pilih: 'Pilih salah satu kelurahan dari daftar.',
+      kosong: 'Daftar kelurahan belum tersedia.', takAda: 'Kelurahan tidak ditemukan. Periksa ejaan atau coba kata lain.', lama: 'Lokasi lama',
+      list: () => lokasiData, muat: () => muatLokasi() },
+    petugas: { id: 'cbPetugas', label: 'Petugas', ph: 'Cari atau pilih petugas…', pilih: 'Pilih salah satu petugas dari daftar.',
+      kosong: 'Belum ada akun Petugas Lapangan yang aktif.', takAda: 'Petugas tidak ditemukan.', lama: 'Data lama',
+      list: () => daftarPetugas() }
+  };
+  function comboHtml(name) {
+    const k = COMBO[name];
+    return '<div class="fld"><label for="' + k.id + '">' + k.label + '</label>' +
+      '<div class="cb"><input id="' + k.id + '" class="cb-in" type="text" required autocomplete="off" role="combobox" aria-expanded="false" aria-controls="' + k.id + 'List" aria-autocomplete="list" placeholder="' + k.ph + '">' +
+      '<span class="cb-arrow" aria-hidden="true">▾</span><input type="hidden" name="' + name + '"><ul class="cb-list" id="' + k.id + 'List" role="listbox" hidden></ul></div>' +
       '<p class="lkhint" role="alert"></p></div>';
   }
 
-  function wireLokasi(m, d) {
-    const $i = m.querySelector('.cb-in'), $v = m.querySelector('input[name=lokasi]'), $ul = m.querySelector('.cb-list'),
+  function wireCombo(m, d, name) {
+    const k = COMBO[name], cur = d[name];
+    m = m.querySelector('#' + k.id).closest('.fld');
+    const $i = m.querySelector('.cb-in'), $v = m.querySelector('input[type=hidden]'), $ul = m.querySelector('.cb-list'),
       $h = m.querySelector('.lkhint'), $cb = m.querySelector('.cb');
     const norm = (x) => String(x || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    const PESAN_PILIH = 'Pilih salah satu kelurahan dari daftar.';
+    const PESAN_PILIH = k.pilih;
     let items = [], shown = [], act = -1;
 
     function setItems() {
-      items = lokasiData.slice();
-      // Peringatan lama dengan lokasi di luar daftar kelurahan tetap bisa diubah tanpa kehilangan lokasinya.
-      if (d.lokasi && !items.some((x) => x.label === d.lokasi)) items.unshift({ label: d.lokasi, kecamatan: 'Lokasi lama' });
+      items = k.list().slice();
+      // Nilai lama di luar daftar tetap bisa diubah tanpa hilang.
+      if (cur && !items.some((x) => x.label === cur)) items.unshift({ label: cur, kecamatan: k.lama });
     }
     function validasi() {
-      $i.setCustomValidity($v.value ? '' : (items.length ? PESAN_PILIH : 'Daftar kelurahan belum dimuat.'));
+      $i.setCustomValidity($v.value ? '' : (items.length ? PESAN_PILIH : k.kosong));
     }
     function buka() { $ul.hidden = false; $i.setAttribute('aria-expanded', 'true'); }
     function tutup() { $ul.hidden = true; $i.setAttribute('aria-expanded', 'false'); act = -1; }
@@ -270,7 +282,7 @@
       shown = items.filter((x) => !q || norm(x.label).includes(q) || norm(x.kecamatan).includes(q));
       $ul.innerHTML = shown.length
         ? shown.map((x, i) => '<li role="option" id="cbo' + i + '" data-i="' + i + '"' + (x.label === $v.value ? ' aria-selected="true"' : '') + (i === act ? ' class="on"' : '') + '><span>' + esc(x.label) + '</span><small>' + esc(x.kecamatan) + '</small></li>').join('')
-        : '<li class="cb-empty">' + (items.length ? 'Kelurahan tidak ditemukan. Periksa ejaan atau coba kata lain.' : 'Daftar kelurahan belum tersedia.') + '</li>';
+        : '<li class="cb-empty">' + (items.length ? k.takAda : k.kosong) + '</li>';
       const on = $ul.querySelector('li.on');
       if (on) { $i.setAttribute('aria-activedescendant', on.id); on.scrollIntoView({ block: 'nearest' }); } else $i.removeAttribute('aria-activedescendant');
     }
@@ -279,14 +291,14 @@
       tutup(); validasi();
     }
     function awal() {
-      if (d.lokasi) { $v.value = d.lokasi; $i.value = d.lokasi; }
+      if (cur) { $v.value = cur; $i.value = cur; }
       validasi();
     }
     function muatDaftar() {
       $i.disabled = true; $i.placeholder = 'Memuat daftar kelurahan…'; $h.textContent = '';
-      muatLokasi().then((ok) => {
+      k.muat().then((ok) => {
         if (!document.body.contains($i)) return;
-        $i.disabled = false; $i.placeholder = 'Cari atau pilih kelurahan…';
+        $i.disabled = false; $i.placeholder = k.ph;
         setItems(); awal();
         if (!ok) $h.innerHTML = 'Daftar kelurahan gagal dimuat. <button type="button" class="lnk" data-retry>Coba lagi</button>';
       });
@@ -332,7 +344,7 @@
     $h.addEventListener('click', (e) => { if (e.target.closest('[data-retry]')) muatDaftar(); });
 
     setItems();
-    if (lokasiData.length) awal(); else muatDaftar();
+    if (!k.muat || k.list().length) awal(); else muatDaftar();
     validasi();
   }
 
@@ -344,8 +356,8 @@
   function openForm(key, item, preset) {
     const c = CRUD[key], edit = !!item, d = item || preset || (c.preset ? c.preset() : {});
     const fields = c.fields.map((f) => {
-      const n = f[0], t = f[2], o = typeof f[3] === 'function' ? f[3]() : f[3];
-      if (t === 'lokasi') return lokasiHtml();
+      const n = f[0], t = f[2], o = f[3];
+      if (t === 'combo') return comboHtml(n);
       let inp;
       if (t === 'select') inp = '<select name="' + n + '" required>' + (d[n] ? '' : '<option value="">Pilih…</option>') + (d[n] && !o.some((x) => x.toLowerCase() === String(d[n]).toLowerCase()) ? o.concat([d[n]]) : o).map((x) => '<option' + (String(d[n]).toLowerCase() === x.toLowerCase() ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
       else if (t === 'textarea') inp = '<textarea name="' + n + '" rows="3" placeholder="' + esc(o) + '">' + esc(d[n]) + '</textarea>';
@@ -354,7 +366,7 @@
     }).join('');
     const m = modal('<h3>' + (edit && c.editT ? c.editT : c.addT) + '</h3><p class="sub">' + (edit && c.editS ? c.editS : c.addS) + '</p><form>' + fields +
       '<div class="foot"><button type="button" class="btn" data-a="x">Batal</button><button class="btn solid">' + (edit ? 'Simpan Perubahan' : 'Simpan') + '</button></div></form>');
-    if (c.fields.some((f) => f[2] === 'lokasi')) wireLokasi(m, d);
+    c.fields.filter((f) => f[2] === 'combo').forEach((f) => wireCombo(m, d, f[0]));
     m.querySelector('form').onsubmit = (e) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(e.target));
