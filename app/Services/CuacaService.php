@@ -41,7 +41,7 @@ class CuacaService
                 return $data;
             } catch (Throwable $e) {
                 Log::warning('[cuaca] BMKG gagal: ' . $e->getMessage());
-                Cache::put(self::KEY_GAGAL, true, now()->addSeconds($cfg['jeda_gagal']));
+                Cache::put(self::KEY_GAGAL, mb_substr($e->getMessage(), 0, 300), now()->addSeconds($cfg['jeda_gagal']));
             }
         }
 
@@ -49,7 +49,7 @@ class CuacaService
         if ($lama) {
             return $lama + ['basi' => true];
         }
-        throw new RuntimeException('Data cuaca BMKG belum tersedia.');
+        throw new RuntimeException('Data cuaca BMKG belum tersedia. ' . Cache::get(self::KEY_GAGAL));
     }
 
     private function ambilDariBmkg(array $cfg): array

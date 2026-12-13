@@ -18,7 +18,7 @@ class CuacaController extends Controller
             report($e);
 
             return response()
-                ->json(['error' => 'Data cuaca belum bisa diambil, coba lagi sebentar.'], 502)
+                ->json(['error' => 'Data cuaca belum bisa diambil, coba lagi sebentar.', 'penyebab' => $e->getMessage()], 502)
                 ->header('Cache-Control', 'no-store');
         }
     }
